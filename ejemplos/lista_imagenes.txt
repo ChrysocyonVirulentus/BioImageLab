@@ -1,0 +1,3 @@
+# una imagen por línea (ruta relativa a este archivo, o absoluta)
+glp1_1.ids
+B4mch 1.ics

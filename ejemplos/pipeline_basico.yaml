@@ -1,0 +1,22 @@
+# Pipeline de ejemplo (mismo formato que el YAML anterior, con `modo:` en lugar de `modo_estricto:`).
+# Imagen de 4 canales: se trabaja el canal 3. Segmenta con Otsu en una rama aparte (split) y mide
+# intensidad y área; el merge imagen+máscara también podría omitirse (los puertos lo infieren).
+nombre_pipeline: ejemplo_basico
+modo: estricto
+etapas:
+  - preprocesamiento:
+      - {metodo: max_norm, canal: 3, tipo_aplicacion: global, anchor: post_norm}
+  - filtracion:
+      - {metodo: fft_pasabajo, canal: 3, tipo_aplicacion: por_corte_espaciotemporal, params: {radio: 5}, anchor: post_filtrado}
+  - split:
+      nombre: rama_segmentacion
+      desde: post_norm
+      etapas:
+        - preprocesamiento:
+            - {metodo: to_uint8, canal: 3, tipo_aplicacion: global}
+        - segmentacion:
+            - {metodo: otsu, canal: C3}      # tras to_uint8 queda un único canal, llamado C3
+  - merge: {nombre: fusion, estrategia: imagen_mascara, imagen: post_filtrado, mascara: rama_segmentacion}
+  - cuantificacion:
+      - {metodo: media_intensidad, canal: 3}
+      - {metodo: area, canal: 3}

@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bioimagelab"
+version = "0.2.0"
+description = "Pipelines DAG de procesamiento de bioimágenes con funciones agnósticas y mónada Either"
+requires-python = ">=3.10"
+dependencies = ["numpy", "scipy", "pandas", "scikit-image", "matplotlib", "pyyaml", "tifffile", "opencv-python-headless", "scikit-learn"]
+
+[project.optional-dependencies]
+svs       = ["tiffslide"]
+bioformatos = ["bioio", "bioio-bioformats"]
+web       = ["fastapi", "uvicorn"]
+dev       = ["pytest", "httpx"]
+
+[project.scripts]
+bioimagen = "bioimagelab.cli.Aplicacion_Cli:main"
+
+[tool.setuptools.packages.find]
+include = ["bioimagelab*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["ignore"]
