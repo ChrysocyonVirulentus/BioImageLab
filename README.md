@@ -8,12 +8,12 @@ etapa y qué contrato se rompió.
 ```
 pip install -e .[dev]            # + [svs] para .svs, [bioformatos], [web]
 bioimagen metodos fft            # catálogo con prefijo (trie)
-bioimagen ayuda segmentacion/otsu
-bioimagen validar ejemplos/pipeline_basico.yaml
-bioimagen ejecutar ejemplos/pipeline_basico.yaml --imagen glp1_1.ids --modo estricto
-bioimagen ejecutar ejemplos/pipeline_basico.yaml --lista ejemplos/lista_imagenes.txt --modo suave
-bioimagen construir --imagen glp1_1.ids --guardar mi_pipeline.yaml   # tiempo real, Tab autocompleta
-pytest                           # 26 tests
+bioimagen ayuda "segmentacion/otsu"
+bioimagen validar "ejemplos/pipeline_basico.yaml"
+bioimagen ejecutar "ejemplos/pipeline_basico.yaml" --imagen "ejemplos/gba-3B A Adulto 4h + Heatshock - 1.ids" --modo estricto
+bioimagen ejecutar "ejemplos/pipeline_basico.yaml" --lista ejemplos/lista_imagenes.txt --modo suave
+bioimagen construir --imagen "ejemplos/gba-3B A Adulto 4h + Heatshock - 1.ids" --guardar mi_pipeline.yaml   # tiempo real, Tab autocompleta
+pytest                           # 26 tests <- Para testear
 ```
 
 Tres modos: **estricto** (valida todo o no ejecuta nada) · **suave** (ejecuta lo posible e informa) ·

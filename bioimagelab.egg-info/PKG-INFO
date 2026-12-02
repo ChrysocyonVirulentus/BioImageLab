@@ -1,0 +1,27 @@
+Metadata-Version: 2.4
+Name: bioimagelab
+Version: 0.2.0
+Summary: Pipelines DAG de procesamiento de bioimágenes con funciones agnósticas y mónada Either
+Requires-Python: >=3.10
+License-File: LICENSE
+Requires-Dist: numpy
+Requires-Dist: scipy
+Requires-Dist: pandas
+Requires-Dist: scikit-image
+Requires-Dist: matplotlib
+Requires-Dist: pyyaml
+Requires-Dist: tifffile
+Requires-Dist: opencv-python-headless
+Requires-Dist: scikit-learn
+Provides-Extra: svs
+Requires-Dist: tiffslide; extra == "svs"
+Provides-Extra: bioformatos
+Requires-Dist: bioio; extra == "bioformatos"
+Requires-Dist: bioio-bioformats; extra == "bioformatos"
+Provides-Extra: web
+Requires-Dist: fastapi; extra == "web"
+Requires-Dist: uvicorn; extra == "web"
+Provides-Extra: dev
+Requires-Dist: pytest; extra == "dev"
+Requires-Dist: httpx; extra == "dev"
+Dynamic: license-file

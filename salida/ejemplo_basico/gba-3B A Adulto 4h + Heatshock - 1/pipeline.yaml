@@ -1,0 +1,36 @@
+nombre_pipeline: ejemplo_basico
+modo: estricto
+etapas:
+- preprocesamiento:
+  - metodo: max_norm
+    canal: 3
+    tipo_aplicacion: global
+    anchor: post_norm
+- filtracion:
+  - metodo: fft_pasabajo
+    canal: 3
+    tipo_aplicacion: por_corte_espaciotemporal
+    params:
+      radio: 5
+    anchor: post_filtrado
+- split:
+    nombre: rama_segmentacion
+    desde: post_norm
+    etapas:
+    - preprocesamiento:
+      - metodo: to_uint8
+        canal: 3
+        tipo_aplicacion: global
+    - segmentacion:
+      - metodo: otsu
+        canal: C3
+- merge:
+    nombre: fusion
+    estrategia: imagen_mascara
+    imagen: post_filtrado
+    mascara: rama_segmentacion
+- cuantificacion:
+  - metodo: media_intensidad
+    canal: 3
+  - metodo: area
+    canal: 3

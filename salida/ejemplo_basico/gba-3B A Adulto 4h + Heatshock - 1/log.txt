@@ -1,0 +1,28 @@
+==============================================================================
+LOG DE PIPELINE 'ejemplo_basico'
+imagen : ejemplos/gba-3B A Adulto 4h + Heatshock - 1.ids
+modo   : estricto
+fecha  : 2026-12-02T18:16:11
+==============================================================================
+
+1) VERIFICACIÓN DEL DAG
+   7 nodos · 7 aristas · splits: ['normalizacion_max_norm', 'segmentacion_otsu'] · merges: ['cuantificacion_media_intensidad']
+   [OK] el DAG es ejecutable: sin errores ni avisos
+
+2) EJECUCIÓN
+   [OK]    entrada  (entrada)
+   [OK]    normalizacion_max_norm  (normalizacion/max_norm)
+   [OK]    filtracion_fft_pasabajo  (filtracion/fft_pasabajo)
+   [OK]    normalizacion_to_uint8  (normalizacion/to_uint8)
+           aviso: conversión a uint8 de los canales [3]: la salida contiene SOLO esos canales (reindexados desde 0)
+   [OK]    segmentacion_otsu  (segmentacion/otsu)
+   [OK]    cuantificacion_media_intensidad  (cuantificacion/media_intensidad)
+   [OK]    cuantificacion_area  (cuantificacion/area)
+
+3) ARCHIVOS PRODUCIDOS
+   salida/ejemplo_basico/gba-3B A Adulto 4h + Heatshock - 1/cuantificacion_media_intensidad.tsv
+   salida/ejemplo_basico/gba-3B A Adulto 4h + Heatshock - 1/cuantificacion_area.tsv
+
+==============================================================================
+RESULTADO: OK
+==============================================================================
