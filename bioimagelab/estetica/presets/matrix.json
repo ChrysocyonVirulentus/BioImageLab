@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "nombre": "matrix",
+  "descripcion": "Matrix: negro profundo, verde neón y tipografía de terminal antigua.",
+  "colores": {
+    "fondo": "#000000",
+    "fondo_ejes": "#020A02",
+    "texto": "#00FF41",
+    "ejes": "#00B32C",
+    "rejilla": "#0A3D12"
+  },
+  "paleta": {
+    "primario": "#00FF41",
+    "secundario": "#C8FF00",
+    "terciario": "#00C2A8",
+    "cuaternario": "#008F11",
+    "quinario": "#7CFC00",
+    "continuo": "gradient:#04200C,#00FF41,#D6FFDD",
+    "divergente": "PRGn",
+    "secuencial": "gradient:#001A05,#39FF14",
+    "categorico": [
+      "#00FF41",
+      "#C8FF00",
+      "#00C2A8",
+      "#008F11",
+      "#7CFC00",
+      "#00FFAA",
+      "#B6FF6B",
+      "#00B33C",
+      "#66FF99",
+      "#9AE600",
+      "#2E8B57",
+      "#E0FF4F"
+    ]
+  },
+  "fuentes": {
+    "familia": "Courier New",
+    "alternativas": [
+      "DejaVu Sans Mono",
+      "Liberation Mono",
+      "Consolas",
+      "monospace"
+    ],
+    "tamano_titulo": 14,
+    "tamano_subtitulo": 11,
+    "tamano_etiqueta": 10,
+    "tamano_tick": 9,
+    "tamano_leyenda": 9,
+    "tamano_anotacion": 8,
+    "peso_titulo": "bold"
+  },
+  "layout": {
+    "dpi": 150
+  },
+  "linea": {
+    "ancho": 1.4,
+    "alpha": 0.95
+  },
+  "ejes": {
+    "rejilla": true,
+    "rejilla_estilo": ":",
+    "rejilla_alpha": 0.7,
+    "spines_superior_derecho": true,
+    "grosor": 1.0
+  },
+  "imagen": {
+    "cmap": "gradient:#000000,#00FF41",
+    "mascara_alpha": 0.45,
+    "overlay_linewidth": 1.2
+  },
+  "tema": "default"
+}

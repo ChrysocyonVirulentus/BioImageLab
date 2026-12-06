@@ -7,10 +7,11 @@ name = "bioimagelab"
 version = "0.2.0"
 description = "Pipelines DAG de procesamiento de bioimágenes con funciones agnósticas y mónada Either"
 requires-python = ">=3.10"
-dependencies = ["numpy", "scipy", "pandas", "scikit-image", "matplotlib", "pyyaml", "tifffile", "opencv-python-headless", "scikit-learn"]
+dependencies = ["numpy", "scipy", "pandas", "scikit-image", "matplotlib", "seaborn", "pillow", "pyyaml", "tifffile", "opencv-python-headless", "scikit-learn"]
 
 [project.optional-dependencies]
 svs       = ["tiffslide"]
+multiescala = ["PyWavelets", "bm3d", "PyAbel"]   # ojo: el paquete de PyPI es `PyAbel` (el módulo se importa como `abel`)
 bioformatos = ["bioio", "bioio-bioformats"]
 web       = ["fastapi", "uvicorn"]
 dev       = ["pytest", "httpx"]
@@ -20,6 +21,9 @@ bioimagen = "bioimagelab.cli.Aplicacion_Cli:main"
 
 [tool.setuptools.packages.find]
 include = ["bioimagelab*"]
+
+[tool.setuptools.package-data]
+"bioimagelab.estetica" = ["presets/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

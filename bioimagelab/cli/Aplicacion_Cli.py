@@ -10,6 +10,11 @@ ROL
     bioimagen autocompletar <prefijo>             sugerencias (para integrarlo con el shell)
     bioimagen validar pipeline.yaml               ¿es un DAG ejecutable? (no ejecuta)
     bioimagen ejecutar pipeline.yaml --imagen X | --lista lista.txt [--modo estricto|suave]
+                       [--qc] [--formato-figura png,svg] [--dpi 300] [--estilo matrix] [flags de estilo]
+    bioimagen graficar tabla.tsv [...] --tipo histograma_intensidad [--param columna=area] [--estilo ...]
+                       [--formato png,jpg,svg] [--dpi 300]       gráficos a partir de tablas YA persistidas
+    bioimagen estilos [listar|mostrar|guardar|exportar]       presets, estilos propios (JSON) y exportación
+                       a matplotlib/seaborn, ggplot (R), gnuplot y web (CSS/JS)
     bioimagen construir --imagen X [--guardar p.yaml]   modo TIEMPO REAL (REPL con Tab)
 
 SE CONECTA CON
@@ -29,6 +34,8 @@ import yaml
 
 from bioimagelab.cli.Trie_Prefijos import IndiceCatalogo
 from bioimagelab.entrada_salida.Lectores import leer_imagen
+from bioimagelab.estetica.Registro_Estilos import (EXTENSION_EXPORTACION, FORMATOS_EXPORTACION, cargar_estilo, exportar_estilo,
+                                                    guardar_estilo, listar_estilos)
 from bioimagelab.especificacion.Especificacion_Pipeline import PasoSpec
 from bioimagelab.especificacion.Yaml_Pipeline import leer_yaml
 from bioimagelab.motor.Modos import ModoEjecucion
@@ -72,6 +79,49 @@ def _parsear_paso(linea: str) -> PasoSpec:
         val = yaml.safe_load(v)
         (campos if k in reservados else params)[k] = val
     return PasoSpec(metodo=nombre, dominio=dominio or None, params=params, **campos)
+
+
+# ---------------------------------------------------------------------
+# Flags de estilo (compartidos por ejecutar, graficar y estilos)
+# ---------------------------------------------------------------------
+_FLAGS_ESTILO = {            # flag → override de EstiloGrafico.con_overrides
+    "--fuente": "fuente", "--tamano-titulo": "tamano_titulo", "--tamano-subtitulo": "tamano_subtitulo",
+    "--tamano-ejes": "tamano_ejes", "--tamano-ticks": "tamano_ticks", "--tamano-leyenda": "tamano_leyenda",
+    "--paleta": "paleta", "--fondo": "fondo", "--texto": "texto", "--cmap": "cmap", "--figsize": "figsize",
+}
+
+
+def _agregar_flags_estilo(sp) -> None:
+    g = sp.add_argument_group("estilo de los gráficos")
+    g.add_argument("--estilo", help="preset (ver `bioimagen estilos`), ruta a un .json de estilo")
+    for flag in _FLAGS_ESTILO:
+        g.add_argument(flag, help=f"override: {_FLAGS_ESTILO[flag]}")
+    g.add_argument("--set", action="append", default=[], metavar="seccion.campo=valor",
+                   help="override genérico (repetible), p. ej. --set fuentes.peso_titulo=normal")
+
+
+def _estilo_desde_args(a):
+    """Referencia de estilo para el servicio: None si no se pidió nada, o {base: ..., overrides}."""
+    over = {clave: getattr(a, flag.lstrip("-").replace("-", "_")) for flag, clave in _FLAGS_ESTILO.items()
+            if getattr(a, flag.lstrip("-").replace("-", "_"), None) is not None}
+    for kv in getattr(a, "set", None) or []:
+        k, _, v = kv.partition("=")
+        over[k.strip()] = yaml.safe_load(v)
+    if not over:
+        return getattr(a, "estilo", None)
+    return {"base": getattr(a, "estilo", None) or "base", **over}
+
+
+def _lista_csv(texto):
+    return [t.strip() for t in texto.split(",") if t.strip()] if texto else None
+
+
+def _kv(pares):
+    out = {}
+    for par in pares or []:
+        k, _, v = par.partition("=")
+        out[k.strip()] = yaml.safe_load(v)
+    return out
 
 
 # ---------------------------------------------------------------------
@@ -140,13 +190,72 @@ def cmd_ejecutar(a, srv, out) -> int:
     if not imagenes or imagenes[0] is None:
         print("error: indicá --imagen, --lista o `ruta_imagen:` en el YAML", file=out)
         return 2
-    res = srv.ejecutar_batch(spec, imagenes, modo)
+    qc = None
+    if a.qc:
+        qc = {"activar": True, **({"canal": yaml.safe_load(a.qc_canal)} if a.qc_canal is not None else {}),
+              "t": a.qc_t, "z": a.qc_z}
+    estilo = _estilo_desde_args(a)
+    res = [srv.ejecutar(spec, img, modo, estilo=estilo, formatos_figura=_lista_csv(a.formato_figura), dpi=a.dpi, qc=qc)
+           for img in imagenes]
     for r in res:
         print(f"[{'OK ' if r.ok else 'ERR'}] {r.ruta.name}  → {r.log}", file=out)
         for e in r.errores[:3]:
             print(f"       {e.nodo or e.etapa}: {e.mensaje[:110]}", file=out)
+        for ruta in [*r.figuras, *r.qc]:
+            print(f"       + {ruta}", file=out)
     print(f"\n{sum(r.ok for r in res)}/{len(res)} imágenes sin errores", file=out)
     return 0 if all(r.ok for r in res) else 1
+
+
+def cmd_graficar(a, srv, out) -> int:
+    """Gráficos a partir de tablas YA persistidas: no re-ejecuta ningún pipeline."""
+    params = _kv(a.param)
+    if a.titulo:
+        params["titulo"] = a.titulo
+    estilo = _estilo_desde_args(a)
+    codigo = 0
+    for tabla in a.tablas:
+        r = srv.graficar(tabla, a.tipo, params, estilo, _lista_csv(a.formato), a.dpi, a.salida)
+        if r.es_ok():
+            for ruta in r.unwrap():
+                print(f"[OK ] {tabla} → {ruta}", file=out)
+        else:
+            e = r.error                                                     # type: ignore[attr-defined]
+            print(f"[ERR] {tabla}: {e.mensaje}" + (f"\n      contrato: {e.contrato}" if e.contrato else ""), file=out)
+            codigo = 1
+    return codigo
+
+
+def cmd_estilos(a, srv, out) -> int:
+    accion = a.accion or "listar"
+    if accion == "listar":
+        for i in listar_estilos():
+            print(f"{i.nombre:24s} [{i.origen:7s}] {i.descripcion}", file=out)
+        return 0
+    if accion == "mostrar":
+        base = cargar_estilo(a.nombre)
+    else:                                   # guardar / exportar: preset `nombre` + los flags de estilo como overrides
+        ref = _estilo_desde_args(a)
+        over = {k: v for k, v in ref.items() if k != "base"} if isinstance(ref, dict) else {}
+        base = cargar_estilo({"base": a.nombre, **over})
+    if base.es_err():
+        print(f"error: {base.error.mensaje}", file=out)                     # type: ignore[attr-defined]
+        return 2
+    est = base.unwrap()
+    if accion == "mostrar":
+        print(est.a_json(), file=out)
+    elif accion == "guardar":
+        ruta = guardar_estilo(est, nombre=a.como or a.nombre, ruta=a.salida)
+        print(f"estilo guardado en {ruta}", file=out)
+    elif accion == "exportar":
+        texto = exportar_estilo(est, a.a, a.terminal)
+        if a.salida:
+            from pathlib import Path as _P
+            _P(a.salida).write_text(texto, encoding="utf-8")
+            print(f"exportado a {a.salida}", file=out)
+        else:
+            print(texto, file=out)
+    return 0
 
 
 def cmd_construir(a, srv, out, entrada=input) -> int:
@@ -224,7 +333,29 @@ def crear_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("ejecutar", help="ejecutar un pipeline YAML")
     s.add_argument("pipeline"); s.add_argument("--imagen"); s.add_argument("--lista"); s.add_argument("--dir-imagenes")
     s.add_argument("--modo", choices=["estricto", "suave"]); s.add_argument("--salida", default="salida")
-    s.add_argument("--formato", choices=["tsv", "csv"], default="tsv")
+    s.add_argument("--formato", choices=["tsv", "csv"], default="tsv", help="formato de las TABLAS")
+    s.add_argument("--formato-figura", help="formatos de las figuras, separados por coma (png,jpg,svg,pdf)")
+    s.add_argument("--dpi", type=int, help="resolución de las figuras (por defecto la del estilo)")
+    s.add_argument("--qc", action="store_true", help="generar el control de calidad visual de cada paso")
+    s.add_argument("--qc-canal"); s.add_argument("--qc-t", type=int, default=0); s.add_argument("--qc-z", type=int, default=0)
+    _agregar_flags_estilo(s)
+    s = sub.add_parser("graficar", help="graficar tablas .tsv/.csv ya persistidas")
+    s.add_argument("tablas", nargs="+"); s.add_argument("--tipo", required=True, help="gráfico del dominio `graficos`")
+    s.add_argument("--param", action="append", default=[], metavar="clave=valor", help="parámetro del gráfico (repetible)")
+    s.add_argument("--titulo"); s.add_argument("--formato", default="png", help="png,jpg,svg,pdf (separados por coma)")
+    s.add_argument("--dpi", type=int); s.add_argument("--salida", help="carpeta de salida (por defecto, junto a la tabla)")
+    _agregar_flags_estilo(s)
+    s = sub.add_parser("estilos", help="presets y estilos de gráficos (JSON)")
+    ss = s.add_subparsers(dest="accion")
+    ss.add_parser("listar")
+    x = ss.add_parser("mostrar"); x.add_argument("nombre")
+    x = ss.add_parser("guardar", help="guarda un estilo propio (preset + flags) como JSON")
+    x.add_argument("nombre", help="preset base"); x.add_argument("--como", help="nombre del estilo nuevo"); x.add_argument("--salida", help="ruta .json (por defecto, carpeta del usuario)")
+    _agregar_flags_estilo(x)
+    x = ss.add_parser("exportar", help="traduce un estilo a otra herramienta")
+    x.add_argument("nombre"); x.add_argument("--a", required=True, choices=FORMATOS_EXPORTACION)
+    x.add_argument("--terminal", default="pngcairo", choices=["pngcairo", "svg", "pdfcairo"], help="solo gnuplot")
+    x.add_argument("--salida"); _agregar_flags_estilo(x)
     s = sub.add_parser("construir", help="modo tiempo real: armar y ejecutar paso a paso")
     s.add_argument("--imagen", required=True); s.add_argument("--guardar"); s.add_argument("--nombre", default="sesion")
     return p
@@ -232,10 +363,13 @@ def crear_parser() -> argparse.ArgumentParser:
 
 def main(argv: Optional[List[str]] = None, out=None) -> int:
     out = out or sys.stdout
+    import matplotlib
+    matplotlib.use("Agg")            # el CLI escribe archivos: sin ventanas
     a = crear_parser().parse_args(argv)
     srv = ServicioPipeline()
     cmds = {"metodos": cmd_metodos, "ayuda": cmd_ayuda, "autocompletar": cmd_autocompletar, "validar": cmd_validar,
-            "ejecutar": cmd_ejecutar, "construir": cmd_construir}
+            "ejecutar": cmd_ejecutar, "graficar": cmd_graficar, "estilos": cmd_estilos,
+            "construir": cmd_construir}
     return cmds[a.comando](a, srv, out)
 
 

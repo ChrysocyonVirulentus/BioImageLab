@@ -12,6 +12,8 @@ import numpy as np
 import pandas as pd
 
 from .Estetica import Estetica
+from bioimagelab.nucleo.Registro_Metodos import registrar_en
+from bioimagelab.nucleo.Tipos_Dato import TipoDato
 
 
 def _setup_fig(estetica: Estetica, figsize_key: str = "default"):
@@ -41,6 +43,7 @@ def _guardar_o_mostrar(fig, estetica: Estetica, ruta: Optional[Path] = None):
 # CLASES PLOT ESTADÍSTICO (patrón callable)
 # =========================================================
 
+@registrar_en("graficos", puertos={"data": TipoDato.TABLA}, salida=TipoDato.FIGURA)
 class HistogramaIntensidad:
     """Histograma de intensidades de una o más columnas numéricas."""
     nombre = "histograma_intensidad"
@@ -81,6 +84,7 @@ class HistogramaIntensidad:
         return _guardar_o_mostrar(fig, est)
 
 
+@registrar_en("graficos", puertos={"data": TipoDato.TABLA}, salida=TipoDato.FIGURA)
 class BoxplotCanales:
     """Boxplot comparativo entre canales/columnas."""
     nombre = "boxplot_canales"
@@ -116,6 +120,7 @@ class BoxplotCanales:
         return _guardar_o_mostrar(fig, est)
 
 
+@registrar_en("graficos", puertos={"data": TipoDato.TABLA}, salida=TipoDato.FIGURA)
 class ViolinDistribucion:
     """Violin plot para distribuciones."""
     nombre = "violin_distribucion"
@@ -147,6 +152,7 @@ class ViolinDistribucion:
         return _guardar_o_mostrar(fig, est)
 
 
+@registrar_en("graficos", puertos={"data": TipoDato.TABLA}, salida=TipoDato.FIGURA)
 class ScatterFeatures:
     """Scatter plot de dos features con posible color por categoría."""
     nombre = "scatter_features"
@@ -179,6 +185,7 @@ class ScatterFeatures:
         return _guardar_o_mostrar(fig, est)
 
 
+@registrar_en("graficos", puertos={"data": TipoDato.TABLA}, salida=TipoDato.FIGURA)
 class HeatmapCorrelacion:
     """Heatmap de matriz de correlación."""
     nombre = "heatmap_correlacion"
@@ -213,6 +220,7 @@ class HeatmapCorrelacion:
         return _guardar_o_mostrar(fig, est)
 
 
+@registrar_en("graficos", puertos={"data": TipoDato.TABLA}, salida=TipoDato.FIGURA)
 class CurvaROC:
     """Curva ROC para clasificación binaria."""
     nombre = "curva_roc"
@@ -250,6 +258,7 @@ class CurvaROC:
         return _guardar_o_mostrar(fig, est)
 
 
+@registrar_en("graficos", puertos={"data": TipoDato.TABLA}, salida=TipoDato.FIGURA)
 class MatrizConfusion:
     """Matriz de confusión visual."""
     nombre = "matriz_confusion"

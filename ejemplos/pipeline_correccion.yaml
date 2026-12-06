@@ -1,0 +1,14 @@
+# Corrección de iluminación desigual antes de segmentar, con control de calidad visual.
+# `correccion` es una sección propia (artefactos de adquisición): sombreado, rolling ball, flat-field.
+nombre_pipeline: correccion_iluminacion
+modo: estricto
+estilo: iwanttopublish
+figuras: {formatos: [png], dpi: 200}
+qc: {activar: true, canal: 3}
+etapas:
+  - correccion:
+      - {metodo: sombreado_polinomial, canal: 3, params: {grado: 2}, tipo_aplicacion: por_corte_espaciotemporal}
+  - preprocesamiento:
+      - {metodo: to_uint8, canal: 3, tipo_aplicacion: global}
+  - segmentacion:
+      - {metodo: otsu, canal: C3}

@@ -536,7 +536,7 @@ class CaracteristicasHaralick(CuantificadorTextura):
             self.features = features
 
         # Calculador de GLCM interno
-        self._glcm_calc = GLCM(
+        self._glcm_calc = GrayLevelCoocurrenceMatrix(
             distancias=self.distancias,
             angulos=self.angulos,
             num_niveles=self.num_niveles,

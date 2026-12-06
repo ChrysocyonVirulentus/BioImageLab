@@ -21,6 +21,7 @@ Métodos disponibles:
 """
 
 import numpy as np
+import cv2
 from typing import Optional, Tuple, Literal, Union, List
 from scipy.fft import fft2, ifft2, fftshift, ifftshift
 from bioimagelab.nucleo.Registro_Metodos import registrar_en
@@ -107,7 +108,7 @@ class Fourier(TransformadorEspectral):
         
         return espectro * mascara
 
-@registrar_en("transformacion")
+@registrar_en("transformacion", no_ejecutable="devuelve una descomposición multiescala (coeficientes de distinto tamaño): falta un tipo COLECCION o un modo de reconstrucción")
 class Wavelet(TransformadorEspectral):
     """
         Transformada Wavelet 2D para análisis multiescala tiempo-frecuencia.
@@ -239,7 +240,18 @@ class Gabor(TransformadorEspectral):
     nombre = "gabor"
     
     def __init__(self, frecuencias: Tuple[float, ...] = (0.1, 0.2, 0.4),
-                orientaciones: int = 8, sigma: float = None, gamma: float = 0.5):
+                orientaciones: int = 8, sigma: float = None, gamma: float = 0.5,
+                salida: Literal['banco', 'magnitud_max', 'orientacion'] = 'banco'):
+        """
+            Args:
+                salida: Qué devuelve __call__.
+                    'banco'        : array (H, W, n_filtros) con la respuesta de cada filtro (comportamiento original).
+                    'magnitud_max' : imagen 2D con la mayor respuesta entre filtros (apta para encadenar en un pipeline).
+                    'orientacion'  : imagen 2D con la orientación dominante (radianes) en cada píxel.
+        """
+        if salida not in ('banco', 'magnitud_max', 'orientacion'):
+            raise ValueError("salida debe ser 'banco', 'magnitud_max' u 'orientacion'")
+        self.salida = salida
         self.frecuencias = frecuencias
         self.orientaciones = orientaciones
         self.sigma = sigma
@@ -257,8 +269,12 @@ class Gabor(TransformadorEspectral):
             resp = cv2.filter2D(img.astype(np.float64), -1, kernel)
             respuestas.append(resp)
         
-        # Magnitud de respuesta
-        return np.stack(respuestas, axis=-1)  # (H, W, n_filtros)
+        banco = np.stack(respuestas, axis=-1)  # (H, W, n_filtros)
+        if self.salida == 'magnitud_max':
+            return banco.max(axis=-1)
+        if self.salida == 'orientacion':
+            return self.get_orientacion_dominante(banco)[0]
+        return banco
     
     def _crear_filtros(self) -> List[np.ndarray]:
         """Genera kernels de Gabor."""

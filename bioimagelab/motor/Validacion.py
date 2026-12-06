@@ -77,9 +77,10 @@ def validar(grafo: GrafoPipeline, registro: RegistroMetodos) -> List[Diagnostico
                                  "el método debe poder ejecutarse sobre el DAG", meta.clave))
         # --- params ---
         validos = {p.nombre: p for p in (*meta.parametros, *meta.opciones_llamada)}
+        reservados = {"estilo"} if meta.salida is TipoDato.FIGURA else set()   # estilo propio de un gráfico
         for k in n.params:
-            if k not in validos:
-                d.append(Diagnostico(E, id_, f"parámetro desconocido '{k}' en '{meta.clave}'. Válidos: {sorted(validos)}",
+            if k not in validos and k not in reservados:
+                d.append(Diagnostico(E, id_, f"parámetro desconocido '{k}' en '{meta.clave}'. Válidos: {sorted(validos | dict.fromkeys(reservados))}",
                                      "los params deben existir en __init__ o __call__", meta.clave))
         for nombre, p in validos.items():
             if p.requerido and nombre not in n.params:

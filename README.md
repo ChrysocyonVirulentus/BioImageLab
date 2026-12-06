@@ -10,10 +10,10 @@ pip install -e .[dev]            # + [svs] para .svs, [bioformatos], [web]
 bioimagen metodos fft            # catálogo con prefijo (trie)
 bioimagen ayuda "segmentacion/otsu"
 bioimagen validar "ejemplos/pipeline_basico.yaml"
-bioimagen ejecutar "ejemplos/pipeline_basico.yaml" --imagen "ejemplos/gba-3B A Adulto 4h + Heatshock - 1.ids" --modo estricto
+bioimagen ejecutar "ejemplos/pipeline_basico.yaml" --imagen "ejemplos/lgg1-daf-2 lgg1A+lgg2 D - 1.ids" --modo estricto
 bioimagen ejecutar "ejemplos/pipeline_basico.yaml" --lista ejemplos/lista_imagenes.txt --modo suave
-bioimagen construir --imagen "ejemplos/gba-3B A Adulto 4h + Heatshock - 1.ids" --guardar mi_pipeline.yaml   # tiempo real, Tab autocompleta
-pytest                           # 26 tests <- Para testear
+bioimagen construir --imagen "ejemplos/lgg1-daf-2 lgg1A+lgg2 D - 1.ids" --guardar mi_pipeline.yaml   # tiempo real, Tab autocompleta
+pytest                           # 63 tests <- Para testear
 ```
 
 Tres modos: **estricto** (valida todo o no ejecuta nada) · **suave** (ejecuta lo posible e informa) ·
@@ -21,4 +21,5 @@ Tres modos: **estricto** (valida todo o no ejecuta nada) · **suave** (ejecuta l
 
 Documentación para colaboradores: `docs/ARQUITECTURA.md` (por qué esta estructura) ·
 `docs/GUIA_COLABORADORES.md` (cómo agregar un método/lector/estrategia) · `docs/MIGRACION.md`
-(viejo → nuevo, decisiones y cambios de comportamiento) · `docs/SALUD_DEL_CATALOGO.md` (auditoría automática).
+(viejo → nuevo, decisiones y cambios de comportamiento) · `docs/ESTILOS.md` (estilos de gráficos y exportación) ·
+`docs/SALUD_DEL_CATALOGO.md` (auditoría automática).

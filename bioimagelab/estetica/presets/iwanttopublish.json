@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "nombre": "iwanttopublish",
+  "descripcion": "IWantToPublish: sobrio, alto contraste y paleta apta para daltonismo (Okabe-Ito), para publicación científica.",
+  "colores": {
+    "fondo": "#FFFFFF",
+    "fondo_ejes": "#FFFFFF",
+    "texto": "#000000",
+    "ejes": "#000000",
+    "rejilla": "#E6E6E6"
+  },
+  "paleta": {
+    "primario": "#0072B2",
+    "secundario": "#E69F00",
+    "terciario": "#009E73",
+    "cuaternario": "#D55E00",
+    "quinario": "#CC79A7",
+    "continuo": "cividis",
+    "divergente": "PuOr_r",
+    "secuencial": "viridis",
+    "categorico": [
+      "#0072B2",
+      "#E69F00",
+      "#009E73",
+      "#D55E00",
+      "#CC79A7",
+      "#56B4E9",
+      "#F0E442",
+      "#000000"
+    ]
+  },
+  "fuentes": {
+    "familia": "Arial",
+    "alternativas": [
+      "Helvetica",
+      "Liberation Sans",
+      "DejaVu Sans",
+      "sans-serif"
+    ],
+    "tamano_titulo": 11,
+    "tamano_subtitulo": 9,
+    "tamano_etiqueta": 9,
+    "tamano_tick": 8,
+    "tamano_leyenda": 8,
+    "tamano_anotacion": 7,
+    "peso_titulo": "bold"
+  },
+  "layout": {
+    "dpi": 300,
+    "figsize_default": [
+      6,
+      4.5
+    ],
+    "figsize_ancho": [
+      7.2,
+      3.2
+    ],
+    "figsize_cuadrado": [
+      4.5,
+      4.5
+    ]
+  },
+  "linea": {
+    "ancho": 1.0,
+    "alpha": 1.0
+  },
+  "ejes": {
+    "rejilla": false,
+    "spines_superior_derecho": false,
+    "grosor": 0.8
+  },
+  "imagen": {
+    "cmap": "gray",
+    "mascara_alpha": 0.35,
+    "overlay_linewidth": 0.8
+  },
+  "tema": "default"
+}

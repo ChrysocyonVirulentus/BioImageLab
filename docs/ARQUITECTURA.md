@@ -6,12 +6,15 @@ ni YAML). Todo lo demás es orquestación y está en capas que dependen **solo h
 
 ```
  cli/ · api/                     clientes finos (terminal / web)
-   └─ servicio/                  FACHADA: compilar · ejecutar · batch · sesión tiempo real · log.txt
+   └─ servicio/                  FACHADA: compilar · ejecutar · batch · graficar · tiempo real · log.txt · QC visual
         ├─ especificacion/       YAML ⇄ PipelineSpec ⇄ Constructor  → GrafoPipeline
         ├─ motor/                Grafo · Validación (¿DAG ejecutable?) · Ejecutor · Aplicador · Estrategias
-        ├─ entrada_salida/       Lectores por extensión (.ics/.ids, .svs, .tif, png…) · Escritores (tsv/csv/png)
+        ├─ entrada_salida/       Lectores por extensión (.ics/.ids, .svs, .tif, png…) · Escritores (tsv/csv · png/jpg/svg/pdf)
+        ├─ estetica/             EstiloGrafico (JSON) · presets · overrides · exportadores a ggplot/gnuplot/web
         └─ nucleo/               Either/Ok/Err · TipoDato/BioImagenData · Registro con metadatos
- metodos/                        las 152 funciones (solo importan nucleo/Registro para decorarse)
+ metodos/                        las funciones (solo importan nucleo/Registro para decorarse), por sección:
+                                 normalizador · corrector · filtrador · realzador · segmentador · transformador ·
+                                 cuantificador · modelador · analizador (plots → dominio `graficos`)
 ```
 
 ## Flujo de un pipeline
@@ -46,3 +49,16 @@ Líneas: `controlador/` + `gestorLab/` = 7.913 (incluye 2 backups) → `nucleo/`
   con `etapa`, `nodo`, `método` y `contrato`. `Bitacora.redactar` los vuelca al log.txt.
 - **Huella de Merkle** por nodo: el modo tiempo real re-ejecuta solo lo que cambió.
 - **ndarray → DataFrame**: ocurre en el Aplicador para los cuantificadores (`_a_fila`); las TABLA se persisten siempre.
+
+## Gráficos: dentro del DAG o a posteriori (la misma función)
+Los plots son métodos del dominio `graficos` con un puerto `data` (TABLA o IMAGEN) y salida FIGURA.
+- **En el DAG**: un paso `graficos: [{metodo: histograma_intensidad, params: {columna: area}}]` toma la última TABLA
+  (o la que se indique con `entradas: {data: <nodo>}`); el Ejecutor guarda cada figura con el estilo, formato y dpi elegidos.
+- **A posteriori**: `ServicioPipeline.graficar(tabla.tsv, tipo, estilo=...)` / `bioimagen graficar` leen una tabla persistida
+  y llaman al MISMO método: se pueden pedir gráficos de varios pipelines ya ejecutados sin recalcular nada.
+El estilo se inyecta (parámetro `estetica`) y rige solo durante la creación de la figura (contexto de matplotlib).
+
+## Control de calidad visual
+`servicio/Control_Calidad.py` toma las cajas Either de una ejecución y arma, con `analizador/exportacion/bioimagenes.py`,
+un panel por paso del `.yaml` (imagen + histograma + estadísticos) y `qc_pasos.tsv`, que **demuestra con números** si cada
+paso modificó la imagen (`valores_modificados`, `cambio_estructural`). Se activa con `qc:` en el YAML o `--qc` en el CLI.

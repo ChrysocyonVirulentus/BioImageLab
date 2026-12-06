@@ -253,7 +253,7 @@ class EjeMedial(TransformadorGeometrico):
                 rec[rr, cc] = True
         return rec
 
-@registrar_en("transformacion")
+@registrar_en("transformacion", no_ejecutable="requiere campos de desplazamiento o puntos de control (arrays) sin origen en el DAG todavía")
 class Deformar(TransformadorGeometrico):
     """
         Warping no rígido (deformación espacial libre).

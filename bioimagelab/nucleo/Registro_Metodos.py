@@ -47,6 +47,9 @@ _PUERTO_POR_NOMBRE: Dict[str, TipoDato] = {
 # (haría falta una segunda imagen de entrada, p. ej. la PSF de una deconvolución).
 _NO_EXPRESABLES_EN_YAML = {"psf"}
 
+# Parámetros de __call__ que el MOTOR inyecta (no se escriben en el YAML): el estilo de los gráficos.
+_PARAMS_INYECTADOS = {"estetica"}
+
 
 @dataclass(frozen=True)
 class Puerto:
@@ -86,7 +89,8 @@ class MetadatosMetodo:
 
 
 def _inferir(dominio: str, clase: type, puertos_forzados: Optional[Dict[str, TipoDato]],
-             salida_forzada: Optional[TipoDato], entrada_nativa: bool = False) -> MetadatosMetodo:
+             salida_forzada: Optional[TipoDato], entrada_nativa: bool = False,
+             no_ejecutable: str = "") -> MetadatosMetodo:
     nombre = getattr(clase, "nombre", clase.__name__)
     doc = inspect.getdoc(clase) or ""
     resumen = next((l.strip() for l in doc.splitlines() if l.strip()), "(sin documentación)")
@@ -117,6 +121,8 @@ def _inferir(dominio: str, clase: type, puertos_forzados: Optional[Dict[str, Tip
         req = p.default is inspect.Parameter.empty
         if tipo is not None:
             puertos.append(Puerto(p.name, tipo, req))
+        elif p.name in _PARAMS_INYECTADOS:
+            continue
         elif p.kind not in (p.VAR_POSITIONAL, p.VAR_KEYWORD):
             # Opción de llamada (modo, angulo, por_region...): se escribe bajo `params:` en el YAML.
             opciones.append(ParametroInit(p.name, p.default))
@@ -127,12 +133,16 @@ def _inferir(dominio: str, clase: type, puertos_forzados: Optional[Dict[str, Tip
         salida = salida_forzada
     elif dominio == "segmentacion":
         salida = TipoDato.MASCARA
+    elif dominio == "graficos":
+        salida = TipoDato.FIGURA
     elif dominio == "cuantificacion" or "DataFrame" in ret:
         salida = TipoDato.TABLA
     else:
         salida = TipoDato.IMAGEN
 
     ejecutable, motivo = True, ""
+    if no_ejecutable:           # declarado a mano en @registrar_en(..., no_ejecutable="motivo")
+        ejecutable, motivo = False, no_ejecutable
     if desconocidos:
         ejecutable = False
         motivo = f"requiere entradas tipo array sin origen en el DAG todavía: {desconocidos}"
@@ -154,8 +164,9 @@ class RegistroMetodos:
         self.fallos_importacion: Dict[str, str] = {}
 
     # --- alta ---------------------------------------------------------
-    def registrar(self, dominio: str, clase: type, puertos=None, salida=None, entrada_nativa: bool = False) -> type:
-        meta = _inferir(dominio, clase, puertos, salida, entrada_nativa)
+    def registrar(self, dominio: str, clase: type, puertos=None, salida=None, entrada_nativa: bool = False,
+                  no_ejecutable: str = "") -> type:
+        meta = _inferir(dominio, clase, puertos, salida, entrada_nativa, no_ejecutable)
         self._tabla.setdefault(dominio, {})[meta.nombre] = meta
         return clase
 
@@ -198,7 +209,7 @@ class RegistroMetodos:
             sug = difflib.get_close_matches(dominio, self.dominios(), n=3)
             return f"Dominio '{dominio}' inexistente. ¿Quisiste decir {sug or self.dominios()}?"
         nombres = [m.nombre for m in self.listar(None if dominio == "*" else dominio)]
-        sug = difflib.get_close_matches(nombre, nombres, n=3)
+        sug = [n for n in nombres if n.startswith(nombre)][:5] or difflib.get_close_matches(nombre, nombres, n=3)
         return f"Método '{nombre}' inexistente en '{dominio}'. ¿Quisiste decir {sug}?" if sug \
             else f"Método '{nombre}' inexistente en '{dominio}'."
 
@@ -207,7 +218,7 @@ registro_metodos = RegistroMetodos()
 
 
 def registrar_en(dominio: str, *, puertos: Optional[Dict[str, TipoDato]] = None,
-                 salida: Optional[TipoDato] = None, entrada_nativa: bool = False):
+                 salida: Optional[TipoDato] = None, entrada_nativa: bool = False, no_ejecutable: str = ""):
     """
     Decorador de clase. Uso idéntico al anterior:
 
@@ -215,10 +226,11 @@ def registrar_en(dominio: str, *, puertos: Optional[Dict[str, TipoDato]] = None,
         class Gaussiano: ...
 
     Los kwargs opcionales fuerzan lo que la inferencia no acierta; `entrada_nativa=True` marca los métodos
-    que exigen uint8/uint16 (CLAHE, ecualización) para que el Aplicador no los castee a float64.
+    que exigen uint8/uint16 (CLAHE, ecualización) para que el Aplicador no los castee a float64;
+    `no_ejecutable="motivo"` los deja en el catálogo pero fuera de los pipelines (el validador explica por qué).
     """
     def _dec(clase: type) -> type:
-        return registro_metodos.registrar(dominio, clase, puertos, salida, entrada_nativa)
+        return registro_metodos.registrar(dominio, clase, puertos, salida, entrada_nativa, no_ejecutable)
     return _dec
 
 

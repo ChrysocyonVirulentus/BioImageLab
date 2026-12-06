@@ -42,6 +42,7 @@ from scipy.ndimage import gaussian_filter, convolve
 from scipy.signal import convolve2d
 import warnings
 from bioimagelab.nucleo.Registro_Metodos import registrar_en
+from bioimagelab.nucleo.Tipos_Dato import TipoDato
 
 class DetectorGradiente:
     """
@@ -707,7 +708,7 @@ class Roberts(DetectorGradiente):
         
         return magnitud.astype(tipo_original)
 
-@registrar_en("realzado")
+@registrar_en("realzado", salida=TipoDato.TABLA)   # no devuelve una imagen: devuelve puntos de borde
 class LaplacianoCero(DetectorGradiente):
     """
         Detector de bordes por cruces por cero del Laplaciano con subpixel.
@@ -744,6 +745,9 @@ class LaplacianoCero(DetectorGradiente):
             - Metrología en imágenes microscópicas
             - Calibración de sistemas ópticos
     """
+    # Su salida es una nube de puntos (x, y, orientación), no una imagen: el Aplicador la vuelve TABLA
+    # (una fila por punto de borde) usando estos nombres de columna.
+    columnas_salida = ("x", "y", "orientacion")
     nombre = "laplaciano_cero"
     
     def __init__(self,

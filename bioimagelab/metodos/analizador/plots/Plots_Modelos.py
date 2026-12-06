@@ -11,6 +11,8 @@ import numpy as np
 import pandas as pd
 
 from .Estetica import Estetica
+from bioimagelab.nucleo.Registro_Metodos import registrar_en
+from bioimagelab.nucleo.Tipos_Dato import TipoDato
 
 
 def _setup_fig(estetica: Estetica, figsize_key: str = "default"):
@@ -48,6 +50,7 @@ def _guardar_o_mostrar(fig, estetica: Estetica, ruta=None):
 # CLASES PLOT MODELOS
 # =========================================================
 
+@registrar_en("graficos", puertos={"data": TipoDato.TABLA}, salida=TipoDato.FIGURA)
 class BiplotPCA:
     """Biplot PCA: proyección de muestras + loadings de features."""
     nombre = "biplot_pca"
@@ -116,6 +119,7 @@ class BiplotPCA:
         return _guardar_o_mostrar(fig, est)
 
 
+@registrar_en("graficos", puertos={"data": TipoDato.TABLA}, salida=TipoDato.FIGURA)
 class UMAPScatter:
     """Scatter plot de embedding UMAP."""
     nombre = "umap_scatter"
@@ -168,6 +172,7 @@ class UMAPScatter:
         return _guardar_o_mostrar(fig, est)
 
 
+@registrar_en("graficos", puertos={"data": TipoDato.TABLA}, salida=TipoDato.FIGURA)
 class ClusterMap:
     """Heatmap con clustering jerárquico (clustermap)."""
     nombre = "cluster_map"
@@ -200,6 +205,7 @@ class ClusterMap:
         return g.fig
 
 
+@registrar_en("graficos", puertos={"data": TipoDato.TABLA}, salida=TipoDato.FIGURA)
 class ImportanciaFeatures:
     """Barplot de importancia de features (ej: Random Forest)."""
     nombre = "importancia_features"
@@ -232,6 +238,7 @@ class ImportanciaFeatures:
         return _guardar_o_mostrar(fig, est)
 
 
+@registrar_en("graficos", puertos={"data": TipoDato.TABLA}, salida=TipoDato.FIGURA)
 class SeparabilidadClases:
     """Visualización de separabilidad entre clases (pairplot reducido o distribuciones)."""
     nombre = "separabilidad_clases"

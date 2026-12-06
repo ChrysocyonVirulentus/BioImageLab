@@ -27,12 +27,24 @@ def guardar_tabla(df: pd.DataFrame, ruta_sin_extension: str | Path, formato: str
     return ruta
 
 
+FORMATOS_FIGURA = ("png", "jpg", "svg", "pdf")
+
+
 def guardar_figura(fig, ruta_sin_extension: str | Path, formatos: Iterable[str] = ("png",), dpi: int = 300) -> List[Path]:
+    """
+    Guarda `fig` en cada formato pedido (png, jpg, svg, pdf) con el `dpi` indicado. Conserva los colores
+    de fondo del estilo con el que se creó la figura. svg y pdf son vectoriales: el dpi solo afecta a lo rasterizado.
+    """
     base = Path(ruta_sin_extension)
     base.parent.mkdir(parents=True, exist_ok=True)
     out = []
     for f in formatos:
+        f = f.lower().lstrip(".")
+        f = "jpg" if f == "jpeg" else f
+        if f not in FORMATOS_FIGURA:
+            raise ValueError(f"formato de figura '{f}' inválido; opciones: {FORMATOS_FIGURA}")
         ruta = Path(f"{base}.{f}")
-        fig.savefig(ruta, dpi=dpi, bbox_inches="tight")
+        extra = {"pil_kwargs": {"quality": 95}} if f == "jpg" else {}
+        fig.savefig(ruta, dpi=dpi, bbox_inches="tight", **extra)
         out.append(ruta)
     return out

@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "nombre": "oscuro",
+  "descripcion": "Fondo oscuro para presentaciones (el antiguo `estetica_oscuro`).",
+  "colores": {
+    "fondo": "#1E1E1E",
+    "fondo_ejes": "#252525",
+    "texto": "#EAEAEA",
+    "ejes": "#B0B0B0",
+    "rejilla": "#3A3A3A"
+  },
+  "paleta": {
+    "primario": "#00D9FF",
+    "secundario": "#FF6B9D",
+    "terciario": "#FFE66D",
+    "cuaternario": "#95E1D3",
+    "continuo": "magma",
+    "divergente": "coolwarm"
+  },
+  "fuentes": {
+    "tamano_titulo": 16,
+    "tamano_etiqueta": 12,
+    "tamano_tick": 10
+  },
+  "layout": {
+    "dpi": 150,
+    "figsize_default": [
+      10,
+      7
+    ]
+  },
+  "imagen": {
+    "cmap": "gray"
+  },
+  "tema": "default"
+}

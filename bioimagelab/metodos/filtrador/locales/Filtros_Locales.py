@@ -25,6 +25,16 @@ from typing import Tuple
 from bioimagelab.nucleo.Registro_Metodos import registrar_en
 
 
+def _volver_a_dtype(img_float: np.ndarray, dtype) -> np.ndarray:
+    """Devuelve `img_float` en `dtype`: redondea y satura (clip) si es entero; copia directa si es flotante."""
+    dtype = np.dtype(dtype)
+    if np.issubdtype(dtype, np.integer):
+        info = np.iinfo(dtype)
+        return np.clip(np.rint(img_float), info.min, info.max).astype(dtype)
+    return img_float.astype(dtype)
+
+
+
 
 class FiltroLocal:
     """
@@ -198,7 +208,15 @@ class Mediana(FiltroLocal):
                 Imagen filtrada del mismo tipo
         """
         self._validar_imagen(img)
-        return cv2.medianBlur(img, self.mascara)
+        # cv2.medianBlur: uint8 con cualquier máscara; uint16/float32 solo con máscara 3 o 5.
+        # float64 no existe en OpenCV, y las máscaras grandes en uint16/float32 tampoco:
+        # en esos casos se usa scipy.ndimage.median_filter (mismo resultado, sin restricción de dtype).
+        if img.dtype == np.uint8 or (img.dtype in (np.uint16, np.float32) and self.mascara in (3, 5)):
+            return cv2.medianBlur(img, self.mascara)
+        if img.dtype == np.float64 and self.mascara in (3, 5):
+            return cv2.medianBlur(img.astype(np.float32), self.mascara).astype(np.float64)
+        from scipy.ndimage import median_filter
+        return median_filter(img, size=self.mascara, mode="reflect")
 
 @registrar_en("filtracion")
 class CajaBlur(FiltroLocal):
@@ -319,25 +337,18 @@ class Bilateral(FiltroLocal):
         """
         self._validar_imagen(img)
         
-        es_uint16 = img.dtype == np.uint16
-        
-        if es_uint16:
-            # Convertir a float32, filtrar, y volver a uint16
-            img_float = img.astype(np.float32)
-            img_filtrada = cv2.bilateralFilter(
-                img_float,
-                self.diam,
-                self.sigma_color,
-                self.sigma_espacio
-            )
-            return img_filtrada.astype(np.uint16)
-        else:
-            return cv2.bilateralFilter(
-                img,
-                self.diam,
-                self.sigma_color,
-                self.sigma_espacio
-            )
+        # OpenCV solo filtra uint8 y float32: cualquier otro dtype (uint16, float64...) se
+        # convierte temporalmente a float32 y se devuelve en el dtype de entrada.
+        if img.dtype in (np.uint8, np.float32):
+            return cv2.bilateralFilter(img, self.diam, self.sigma_color, self.sigma_espacio)
+
+        img_filtrada = cv2.bilateralFilter(
+            img.astype(np.float32),
+            self.diam,
+            self.sigma_color,
+            self.sigma_espacio
+        )
+        return _volver_a_dtype(img_filtrada, img.dtype)
 
 @registrar_en("filtracion")
 class DifusionAnisotropica(FiltroLocal):

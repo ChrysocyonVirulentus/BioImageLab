@@ -32,6 +32,15 @@ from collections import defaultdict
 import warnings
 from bioimagelab.nucleo.Registro_Metodos import registrar_en
 
+
+def _conectividad_skimage(conectividad: int) -> int:
+    """
+        skimage.measure.label espera la conectividad como número máximo de saltos ortogonales
+        (1 o 2 en 2D), no como tamaño de vecindad. Traduce la convención del proyecto: 4 → 1, 8 → 2.
+    """
+    return {4: 1, 8: 2}.get(conectividad, conectividad)
+
+
 class CuantificadorTopologico:
     """Clase base para cuantificadores topológicos."""
     nombre = "cuantificador_topologico_base"
@@ -133,7 +142,7 @@ class MetricasEsqueleticas(CuantificadorTopologico):
     
     def _pruning_esqueleto(self, esqueleto: np.ndarray) -> np.ndarray:
         """Elimina ramas pequeñas del esqueleto."""
-        labeled = measure.label(esqueleto, connectivity=self.conectividad)
+        labeled = measure.label(esqueleto, connectivity=_conectividad_skimage(self.conectividad))
         result = np.zeros_like(esqueleto)
         for region in measure.regionprops(labeled):
             if region.area >= self.longitud_min_rama:
@@ -159,7 +168,7 @@ class MetricasEsqueleticas(CuantificadorTopologico):
         puntos_ramificacion = self._detectar_puntos_ramificacion(esqueleto)
         puntos_paso = self._detectar_puntos_paso(esqueleto)
         
-        num_componentes = measure.label(esqueleto, connectivity=self.conectividad).max()
+        num_componentes = measure.label(esqueleto, connectivity=_conectividad_skimage(self.conectividad)).max()
         tortuosidad = self._calcular_tortuosidad(esqueleto, puntos_terminales)
         
         area_objeto = np.sum(ndimage.binary_dilation(esqueleto, iterations=2))

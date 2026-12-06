@@ -22,7 +22,7 @@ SE CONECTA CON
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 import pandas as pd
 
@@ -58,6 +58,10 @@ class ResultadoEjecucion:
                 errs.append(c.error)  # type: ignore[attr-defined]
         return errs
 
+    def figuras(self) -> Dict[str, Any]:
+        """Las figuras de matplotlib producidas por nodos de gráficos (se persisten con el estilo elegido)."""
+        return {n: c.unwrap() for n, c in self.cajas.items() if c.es_ok() and hasattr(c.unwrap(), "savefig")}
+
     def ok(self) -> bool:
         return self.ejecutado and not self.errores()
 
@@ -67,7 +71,7 @@ class Ejecutor:
         self.registro = registro
 
     def ejecutar(self, grafo: GrafoPipeline, imagen: BioImagenData, modo: ModoEjecucion = ModoEjecucion.SUAVE,
-                 cache: Optional[Dict[str, Resultado]] = None) -> ResultadoEjecucion:
+                 cache: Optional[Dict[str, Resultado]] = None, estilo: Optional[Any] = None) -> ResultadoEjecucion:
         diags = validar(grafo, self.registro)
         res = ResultadoEjecucion(grafo, modo, diags)
         errores_por_nodo: Dict[str, List[Diagnostico]] = {}
@@ -99,15 +103,16 @@ class Ejecutor:
             if cache is not None and h in cache:
                 res.cajas[id_] = cache[h]
                 continue
-            res.cajas[id_] = self._ejecutar_nodo(grafo, id_, res.cajas)
+            res.cajas[id_] = self._ejecutar_nodo(grafo, id_, res.cajas, estilo)
             if cache is not None and res.cajas[id_].es_ok():
                 cache[h] = res.cajas[id_]
         res.ejecutado = True
         return res
 
-    def _ejecutar_nodo(self, grafo: GrafoPipeline, id_: str, cajas: Dict[str, Resultado]) -> Resultado:
+    def _ejecutar_nodo(self, grafo: GrafoPipeline, id_: str, cajas: Dict[str, Resultado], estilo: Optional[Any] = None) -> Resultado:
         nodo = grafo.nodos[id_]
         meta = self.registro.metadatos(nodo.dominio, nodo.metodo)
-        operador = crear_operador(meta, nodo=id_, params=nodo.params, canal=nodo.canal, aplicacion=nodo.aplicacion)
+        operador = crear_operador(meta, nodo=id_, params=nodo.params, canal=nodo.canal, aplicacion=nodo.aplicacion,
+                                   estilo=estilo)
         entradas = {a.puerto: cajas[a.origen] for a in grafo.entradas_de(id_)}
         return combinar(entradas, lambda **kw: operador(kw), nodo=id_, etapa="ejecucion")

@@ -364,7 +364,7 @@ class PiramideLaplaciana(FiltroMultiescala):
         
         return img_reconstruida
 
-@registrar_en("filtracion")
+@registrar_en("filtracion", no_ejecutable="devuelve una descomposición multiescala (coeficientes de distinto tamaño): falta un tipo COLECCION o un modo de reconstrucción")
 class WaveletTransform(FiltroMultiescala):
     """
         Transformada Wavelet para análisis tiempo-frecuencia multiescala.

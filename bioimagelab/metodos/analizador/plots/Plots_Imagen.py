@@ -11,6 +11,8 @@ from pathlib import Path
 import numpy as np
 
 from .Estetica import Estetica
+from bioimagelab.nucleo.Registro_Metodos import registrar_en
+from bioimagelab.nucleo.Tipos_Dato import TipoDato
 
 
 def _setup_fig(estetica: Estetica, figsize_key: str = "default"):
@@ -76,6 +78,7 @@ def _mascara_a_rgba(mask: np.ndarray, estetica: Estetica, alpha: float = 0.35) -
 # CLASES PLOT IMAGEN
 # =========================================================
 
+@registrar_en("graficos", puertos={"data": TipoDato.IMAGEN}, salida=TipoDato.FIGURA)
 class MIPProyeccion:
     """Maximum Intensity Projection sobre un eje."""
     nombre = "mip_proyeccion"
@@ -114,6 +117,7 @@ class MIPProyeccion:
         return _guardar_o_mostrar(fig, est)
 
 
+@registrar_en("graficos", puertos={"data": TipoDato.IMAGEN}, salida=TipoDato.FIGURA)
 class OrthoView:
     """Vista ortogonal (XY, XZ, YZ) de un punto de referencia."""
     nombre = "ortho_view"
@@ -167,6 +171,7 @@ class OrthoView:
         return _guardar_o_mostrar(fig, est)
 
 
+@registrar_en("graficos", puertos={"data": TipoDato.IMAGEN}, salida=TipoDato.FIGURA)
 class StackViewer:
     """Grid de slices Z para un timepoint y canal."""
     nombre = "stack_viewer"
@@ -216,6 +221,7 @@ class StackViewer:
         return _guardar_o_mostrar(fig, est)
 
 
+@registrar_en("graficos", puertos={"data": TipoDato.IMAGEN}, salida=TipoDato.FIGURA, no_ejecutable="recibe la máscara por constructor (mascara_datos): falta un puerto de entrada para la máscara")
 class OverlayMascara:
     """Overlay de máscara sobre imagen base con colores por etiqueta."""
     nombre = "overlay_mascara"
@@ -277,6 +283,7 @@ class OverlayMascara:
         return _guardar_o_mostrar(fig, est)
 
 
+@registrar_en("graficos", puertos={"data": TipoDato.IMAGEN}, salida=TipoDato.FIGURA)
 class PerfilIntensidad:
     """Perfil de intensidad a lo largo de una línea."""
     nombre = "perfil_intensidad"
@@ -335,6 +342,7 @@ class PerfilIntensidad:
         return _guardar_o_mostrar(fig, est)
 
 
+@registrar_en("graficos", puertos={"data": TipoDato.IMAGEN}, salida=TipoDato.FIGURA)
 class ComparacionCanales:
     """Comparación lado a lado de todos los canales de un slice."""
     nombre = "comparacion_canales"

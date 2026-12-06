@@ -449,7 +449,7 @@ class RandomWalk(segmentacionrRegional):
                 beta=self.beta,
                 mode=self.modo,
                 tol=self.tol,
-                multichannel=self.multichannel
+                channel_axis=-1 if self.multichannel else None   # skimage ≥0.19: multichannel → channel_axis
             )
             
             return etiquetas.astype(np.int32)
@@ -463,7 +463,7 @@ class RandomWalk(segmentacionrRegional):
                 beta=10.0,
                 mode='bf',
                 tol=1e-2,
-                multichannel=self.multichannel
+                channel_axis=-1 if self.multichannel else None   # skimage ≥0.19: multichannel → channel_axis
             )
             return etiquetas.astype(np.int32)
 
@@ -586,10 +586,10 @@ class CorteGrafico(segmentacionrRegional):
         
         # Pre-segmentación con SLIC para reducir tamaño del problema
         n_segments = min(500, img.shape[0] * img.shape[1] // 100)
-        superpixels = slic(img, n_segments=n_segments, compactness=30)
+        superpixels = slic(img, n_segments=n_segments, compactness=30, channel_axis=None if img.ndim == 2 else -1)
         
         # Construir grafo de regiones (RAG)
-        g = graph.rag_mean_color(img, superpixels, mode='similarity')
+        g = graph.rag_mean_color(img if img.ndim == 3 else np.stack([img] * 3, axis=-1), superpixels, mode='similarity')   # RAG exige color
         
         # Si hay semillas, incorporarlas como constraints
         if semillas is not None:
@@ -606,7 +606,8 @@ class CorteGrafico(segmentacionrRegional):
         
         # Expandir a píxeles
         from skimage.segmentation import relabel_sequential
-        etiquetas = etiquetas_sp[superpixels]
+        # cut_normalized ya devuelve una imagen etiquetada a nivel de píxel (mismo shape que `superpixels`)
+        etiquetas = etiquetas_sp
         
         # Asegurar 2 regiones
         if etiquetas.max() != 1:
@@ -622,9 +623,9 @@ class CorteGrafico(segmentacionrRegional):
         """Corte gráfico para múltiples regiones (alpha-expansion)."""
         # Usar SLIC + cut_normalized como aproximación
         n_segments = min(1000, img.shape[0] * img.shape[1] // 50)
-        superpixels = slic(img, n_segments=n_segments, compactness=20)
+        superpixels = slic(img, n_segments=n_segments, compactness=20, channel_axis=None if img.ndim == 2 else -1)
         
-        g = graph.rag_mean_color(img, superpixels, mode='similarity')
+        g = graph.rag_mean_color(img if img.ndim == 3 else np.stack([img] * 3, axis=-1), superpixels, mode='similarity')   # RAG exige color
         
         # Corte en n regiones
         etiquetas_sp = graph.cut_threshold(superpixels, g, thresh=0.2)
@@ -752,7 +753,7 @@ class SuperpixelSLIC(segmentacionrRegional):
             n_segments=self.n_superpixels,
             compactness=self.compactness,
             sigma=self.sigma,
-            max_iter=self.max_iter,
+            max_num_iter=self.max_iter,   # skimage ≥0.19: max_iter → max_num_iter
             enforce_connectivity=self.enforce_connectivity,
             start_label=1  # Empezar en 1 (0 es fondo en algunas convenciones)
         )
@@ -1245,12 +1246,14 @@ class SegmentacionEspectral(segmentacionrRegional):
         W.data = np.exp(-W.data**2 / (2 * self.sigma**2))
         
         # Hacer simétrico
-        W = np.maximum(W, W.T)
+        # (operaciones SPARSE: np.maximum / np.diag / np.eye densificaban la matriz de n_pixels²)
+        import scipy.sparse as sp
+        W = W.maximum(W.T)
         
-        # Laplaciana
+        # Laplaciana normalizada simétrica: L = I - D^-1/2 W D^-1/2
         D = np.array(W.sum(axis=0)).ravel()
-        D_inv_sqrt = np.diag(1.0 / np.sqrt(D + 1e-10))
-        L_sym = np.eye(n_pixels) - D_inv_sqrt @ W @ D_inv_sqrt
+        D_inv_sqrt = sp.diags(1.0 / np.sqrt(D + 1e-10))
+        L_sym = sp.identity(n_pixels, format='csr') - D_inv_sqrt @ W @ D_inv_sqrt
         
         # Eigenvalores (usar sparse para eficiencia)
         from scipy.sparse.linalg import eigsh

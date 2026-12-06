@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "nombre": "otonal",
+  "descripcion": "Otoñal: marrones y verdes mate análogos sobre papel sepia.",
+  "colores": {
+    "fondo": "#F4ECD8",
+    "fondo_ejes": "#F9F3E3",
+    "texto": "#4A3728",
+    "ejes": "#6B4F3A",
+    "rejilla": "#DCCFB0"
+  },
+  "paleta": {
+    "primario": "#8B5E3C",
+    "secundario": "#6B7F3A",
+    "terciario": "#A67C52",
+    "cuaternario": "#556B2F",
+    "quinario": "#704214",
+    "continuo": "YlOrBr",
+    "divergente": "BrBG",
+    "secuencial": "copper",
+    "categorico": [
+      "#8B5E3C",
+      "#6B7F3A",
+      "#A67C52",
+      "#556B2F",
+      "#704214",
+      "#8F9779",
+      "#B08D57",
+      "#7A8450",
+      "#9C6B4A",
+      "#5E6B3A",
+      "#C2A27A",
+      "#6F5B3E"
+    ]
+  },
+  "fuentes": {
+    "familia": "Georgia",
+    "alternativas": [
+      "Palatino Linotype",
+      "DejaVu Serif",
+      "Liberation Serif",
+      "serif"
+    ],
+    "tamano_titulo": 14,
+    "tamano_subtitulo": 11,
+    "tamano_etiqueta": 10,
+    "tamano_tick": 9,
+    "tamano_leyenda": 9,
+    "tamano_anotacion": 8,
+    "peso_titulo": "bold"
+  },
+  "layout": {
+    "dpi": 150
+  },
+  "linea": {
+    "ancho": 1.6,
+    "alpha": 0.9
+  },
+  "ejes": {
+    "rejilla": true,
+    "rejilla_estilo": "--",
+    "rejilla_alpha": 0.6,
+    "spines_superior_derecho": true,
+    "grosor": 0.9
+  },
+  "imagen": {
+    "cmap": "copper",
+    "mascara_alpha": 0.4,
+    "overlay_linewidth": 1.1
+  },
+  "tema": "default"
+}

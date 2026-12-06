@@ -145,7 +145,7 @@ class Hough(TransformadorProyectivo):
         self._validar_imagen(img)
         
         # Detectar bordes primero
-        from skimage.filters import canny
+        from skimage.feature import canny   # (en skimage canny vive en `feature`, no en `filters`)
         bordes = canny(img.astype(float) / img.max() if img.max() > 0 else img.astype(float))
         
         if self.forma == 'linea':
@@ -241,6 +241,7 @@ class DistanciaGeodesica(TransformadorProyectivo):
             peso: Mapa de velocidad/costo (opcional, usa gradiente de img si None)
         """
         self._validar_imagen(img)
+        semillas = np.asarray(semillas) > 0   # máscara binaria: acepta 0/1, 0/255 o etiquetas (se indexa como booleana)
         
         try:
             from skimage.segmentation import morphological_geodesic_active_contour
@@ -336,10 +337,20 @@ class TransformadaAbel(TransformadorProyectivo):
         else:
             cy, cx = self.center
         
-        if self.direccion == 'forward':
-            return abel.Transform(img, direction='forward', center=(cy, cx)).transform
-        else:
-            return abel.Transform(img, direction='inverse', center=(cy, cx)).transform
+        # PyAbel: el método por defecto ('three_point') solo existe para la inversa;
+        # la directa se calcula con Hansen-Law.
+        metodo = 'hansenlaw' if self.direccion == 'forward' else 'three_point'
+        direccion = 'forward' if self.direccion == 'forward' else 'inverse'
+        # PyAbel ≥ 0.8.5 renombró `center` → `origin`; se usa el que exista en la versión instalada.
+        import inspect
+        clave_centro = 'origin' if 'origin' in inspect.signature(abel.Transform).parameters else 'center'
+        resultado = abel.Transform(img, direction=direccion, method=metodo, **{clave_centro: (cy, cx)}).transform
+        # PyAbel recorta al lado más chico respecto del centro (p. ej. 48 → 47 columnas): se rellena con ceros
+        # a la derecha/abajo para conservar el shape de la entrada.
+        if resultado.shape != img.shape:
+            relleno = [(0, max(0, a_ - r_)) for a_, r_ in zip(img.shape, resultado.shape)]
+            resultado = np.pad(resultado, relleno)[:img.shape[0], :img.shape[1]]
+        return resultado
 
 @registrar_en("transformacion")
 class TransformadaHilbert(TransformadorProyectivo):

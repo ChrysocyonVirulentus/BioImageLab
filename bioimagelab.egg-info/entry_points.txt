@@ -1,2 +1,0 @@
-[console_scripts]
-bioimagen = bioimagelab.cli.Aplicacion_Cli:main

@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "nombre": "luxury_minimal_neon",
+  "descripcion": "Luxury Minimal Neon Black: negro, neones fríos (azul, violeta, rosa) y tipografía elegante.",
+  "colores": {
+    "fondo": "#0A0A0F",
+    "fondo_ejes": "#0A0A0F",
+    "texto": "#ECECF4",
+    "ejes": "#7C7C96",
+    "rejilla": "#1C1C28"
+  },
+  "paleta": {
+    "primario": "#00D4FF",
+    "secundario": "#A855F7",
+    "terciario": "#FF3DAF",
+    "cuaternario": "#4D7CFF",
+    "quinario": "#2DE2E6",
+    "continuo": "plasma",
+    "divergente": "coolwarm",
+    "secuencial": "cool",
+    "categorico": [
+      "#00D4FF",
+      "#A855F7",
+      "#FF3DAF",
+      "#4D7CFF",
+      "#2DE2E6",
+      "#C084FC",
+      "#FF6EC7",
+      "#38BDF8",
+      "#8B5CF6",
+      "#F472B6",
+      "#22D3EE",
+      "#818CF8"
+    ]
+  },
+  "fuentes": {
+    "familia": "Playfair Display",
+    "alternativas": [
+      "Didot",
+      "Bodoni MT",
+      "Georgia",
+      "DejaVu Serif",
+      "serif"
+    ],
+    "tamano_titulo": 16,
+    "tamano_subtitulo": 12,
+    "tamano_etiqueta": 10,
+    "tamano_tick": 9,
+    "tamano_leyenda": 9,
+    "tamano_anotacion": 8,
+    "peso_titulo": "normal",
+    "peso_subtitulo": "normal"
+  },
+  "layout": {
+    "dpi": 200,
+    "figsize_default": [
+      8,
+      5.5
+    ]
+  },
+  "linea": {
+    "ancho": 1.6,
+    "alpha": 0.95
+  },
+  "ejes": {
+    "rejilla": true,
+    "rejilla_estilo": "-",
+    "rejilla_alpha": 0.5,
+    "spines_superior_derecho": false,
+    "grosor": 0.7
+  },
+  "imagen": {
+    "cmap": "magma",
+    "mascara_alpha": 0.4,
+    "overlay_linewidth": 1.0
+  },
+  "tema": "default"
+}

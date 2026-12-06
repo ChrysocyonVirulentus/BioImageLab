@@ -31,6 +31,8 @@ IMPORTANTE — Separación de responsabilidades:
     El guardado del panel se hace con figures.guardar_figura().
 """
 
+import functools
+import inspect
 import warnings
 from typing import Dict, List, Literal, Optional, Tuple, Union
 
@@ -40,16 +42,32 @@ import numpy as np
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 
-from ..plots.Estetica import EsteticaGrafico, ESTILOS_PREDEFINIDOS
+from bioimagelab.estetica.Estilo_Grafico import EstiloGrafico
+from bioimagelab.estetica.Registro_Estilos import cargar_estilo
 
-_EST_DEFAULT = EsteticaGrafico(
-    figsize=(6, 5),
-    paleta_continua='gray',
-    fuente_titulo=11,
-    fuente_ejes=9,
-    fuente_ticks=8,
-    fuente_anotaciones=8,
-)
+
+def _estilo_qc_por_defecto() -> EstiloGrafico:
+    """Estilo base de los paneles QC: tipografía compacta y escala de grises (microscopía)."""
+    return cargar_estilo("base").unwrap().con_overrides(
+        tamano_titulo=11, tamano_ejes=9, tamano_ticks=8, tamano_anotacion=8, cmap="gray", figsize="6x5")
+
+
+_EST_DEFAULT = _estilo_qc_por_defecto()
+
+
+def _con_estilo(funcion):
+    """
+    Ejecuta un panel DENTRO del estilo elegido (fondo, texto, fuentes, paleta de matplotlib), sin efectos
+    globales: el estilo vale solo durante la llamada. Toma `estetica` del argumento homónimo.
+    """
+    firma = inspect.signature(funcion)
+
+    @functools.wraps(funcion)
+    def envuelta(*args, **kwargs):
+        est = firma.bind_partial(*args, **kwargs).arguments.get('estetica') or _EST_DEFAULT
+        with est.contexto():
+            return funcion(*args, **kwargs)
+    return envuelta
 
 
 # ─────────────────────────────────────────────────────────────
@@ -135,6 +153,7 @@ def _subplot_imagen(
 # 1. Panel de transformaciones en cadena
 # ─────────────────────────────────────────────────────────────
 
+@_con_estilo
 def panel_transformaciones(
     imagenes: List[np.ndarray],
     etiquetas: List[str],
@@ -148,7 +167,7 @@ def panel_transformaciones(
     alto: float = 4.5,
     fuente_titulo_general: int = 13,
     fuente_subtitulo: int = 10,
-    estetica: Optional[EsteticaGrafico] = None,
+    estetica: Optional[EstiloGrafico] = None,
     mostrar: bool = True,
 ) -> Tuple[Figure, np.ndarray]:
     """
@@ -199,7 +218,7 @@ def panel_transformaciones(
 
         fuente_subtitulo: Tamaño de fuente del subtítulo de cada subplot.
 
-        estetica: Objeto EsteticaGrafico. None → valores por defecto de QC.
+        estetica: Objeto EstiloGrafico (ver bioimagelab/estetica). None → valores por defecto de QC.
 
         mostrar: Si True, llama plt.show(). False para guardar con figures.py.
 
@@ -244,13 +263,13 @@ def panel_transformaciones(
         if mostrar_histograma:
             ax_h = axes[1, col]
             datos = img.ravel().astype(np.float64)
-            ax_h.hist(datos, bins=80, color='steelblue',
+            ax_h.hist(datos, bins=80, color=est.paleta.primario,
                       alpha=0.8, edgecolor='none', density=True)
             ax_h.set_title(f'Histograma — {label}',
                            fontsize=fuente_subtitulo - 1, pad=3)
-            ax_h.set_xlabel('Intensidad', fontsize=est.fuente_ticks)
-            ax_h.set_ylabel('Densidad',   fontsize=est.fuente_ticks)
-            ax_h.tick_params(labelsize=est.fuente_ticks - 1)
+            ax_h.set_xlabel('Intensidad', fontsize=est.fuentes.tamano_tick)
+            ax_h.set_ylabel('Densidad',   fontsize=est.fuentes.tamano_tick)
+            ax_h.tick_params(labelsize=est.fuentes.tamano_tick - 1)
             ax_h.spines['top'].set_visible(False)
             ax_h.spines['right'].set_visible(False)
             ax_h.grid(True, linestyle='--', alpha=0.4, axis='y')
@@ -267,6 +286,7 @@ def panel_transformaciones(
 # 2. Panel antes / después
 # ─────────────────────────────────────────────────────────────
 
+@_con_estilo
 def panel_antes_despues(
     img_antes: np.ndarray,
     img_despues: np.ndarray,
@@ -278,7 +298,7 @@ def panel_antes_despues(
     cmap_diferencia: str = 'RdBu_r',
     normalizar: Literal['minmax', 'percentil', 'log', 'sqrt', 'ninguno'] = 'percentil',
     mostrar_stats: bool = True,
-    estetica: Optional[EsteticaGrafico] = None,
+    estetica: Optional[EstiloGrafico] = None,
     mostrar: bool = True,
 ) -> Tuple[Figure, np.ndarray]:
     """
@@ -305,7 +325,7 @@ def panel_antes_despues(
         cmap_diferencia: Mapa de color para el panel de diferencia.
         normalizar: Modo de normalización de display.
         mostrar_stats: Si True, anota estadísticas en cada imagen.
-        estetica: Objeto EsteticaGrafico.
+        estetica: Objeto EstiloGrafico (ver bioimagelab/estetica).
         mostrar: Si True, llama plt.show().
 
     Returns:
@@ -326,7 +346,7 @@ def panel_antes_despues(
     ]:
         _subplot_imagen(ax, img, titulo=label, cmap=cmap,
                         normalizar=normalizar, mostrar_stats=mostrar_stats,
-                        fuente_titulo=est.fuente_ejes)
+                        fuente_titulo=est.fuentes.tamano_etiqueta)
 
     if mostrar_diferencia:
         diff = img_despues.astype(np.float64) - img_antes.astype(np.float64)
@@ -336,16 +356,16 @@ def panel_antes_despues(
         im = axes[0, 2].imshow(diff, cmap=cmap_diferencia, origin='lower',
                                 vmin=-lim, vmax=lim)
         axes[0, 2].set_title('Diferencia (despues − antes)',
-                              fontsize=est.fuente_ejes, pad=4)
+                              fontsize=est.fuentes.tamano_etiqueta, pad=4)
         axes[0, 2].set_xticks([])
         axes[0, 2].set_yticks([])
         plt.colorbar(im, ax=axes[0, 2], fraction=0.046, pad=0.04)
 
         if mostrar_stats:
             _anotar_estadisticos(axes[0, 2], diff,
-                                  fuente=est.fuente_anotaciones)
+                                  fuente=est.fuentes.tamano_anotacion)
 
-    fig.suptitle(titulo_general, fontsize=est.fuente_titulo,
+    fig.suptitle(titulo_general, fontsize=est.fuentes.tamano_titulo,
                  fontweight='bold', y=1.01)
     plt.tight_layout()
     if mostrar:
@@ -357,6 +377,7 @@ def panel_antes_despues(
 # 3. Panel de segmentación
 # ─────────────────────────────────────────────────────────────
 
+@_con_estilo
 def panel_segmentacion(
     img_original: np.ndarray,
     mascara: np.ndarray,
@@ -372,7 +393,7 @@ def panel_segmentacion(
     normalizar: Literal['minmax', 'percentil', 'log', 'sqrt', 'ninguno'] = 'percentil',
     mostrar_histograma_mascara: bool = True,
     mostrar_stats: bool = True,
-    estetica: Optional[EsteticaGrafico] = None,
+    estetica: Optional[EstiloGrafico] = None,
     mostrar: bool = True,
 ) -> Tuple[Figure, np.ndarray]:
     """
@@ -405,7 +426,7 @@ def panel_segmentacion(
         mostrar_histograma_mascara: Si True, añade histograma de la máscara
                                    para verificar la distribución de píxeles.
         mostrar_stats: Si True, anota estadísticas en los subplots de imagen.
-        estetica: Objeto EsteticaGrafico.
+        estetica: Objeto EstiloGrafico (ver bioimagelab/estetica).
         mostrar: Si True, llama plt.show().
 
     Returns:
@@ -432,7 +453,7 @@ def panel_segmentacion(
     _subplot_imagen(ax0, img_original, titulo=etiqueta_original,
                     cmap=cmap_imagen, normalizar=normalizar,
                     mostrar_stats=mostrar_stats,
-                    fuente_titulo=est.fuente_ejes)
+                    fuente_titulo=est.fuentes.tamano_etiqueta)
     axes.append(ax0)
 
     # Procesada (opcional)
@@ -441,21 +462,21 @@ def panel_segmentacion(
         _subplot_imagen(ax1, img_procesada, titulo=etiqueta_procesada,
                         cmap=cmap_imagen, normalizar=normalizar,
                         mostrar_stats=mostrar_stats,
-                        fuente_titulo=est.fuente_ejes)
+                        fuente_titulo=est.fuentes.tamano_etiqueta)
         axes.append(ax1)
 
     # Máscara
     ax2 = fig.add_subplot(gs[0, col]); col += 1
     mascara_display = (mascara > 0).astype(np.uint8) * 255
     im_mask = ax2.imshow(mascara_display, cmap=cmap_mascara, origin='lower')
-    ax2.set_title(etiqueta_mascara, fontsize=est.fuente_ejes, pad=4)
+    ax2.set_title(etiqueta_mascara, fontsize=est.fuentes.tamano_etiqueta, pad=4)
     ax2.set_xticks([]); ax2.set_yticks([])
     plt.colorbar(im_mask, ax=ax2, fraction=0.046, pad=0.04)
     n_positivos = int((mascara > 0).sum())
     pct         = 100 * n_positivos / mascara.size
     ax2.text(0.02, 0.02, f'pixels positivos: {n_positivos}\n({pct:.1f}%)',
-             transform=ax2.transAxes, fontsize=est.fuente_anotaciones,
-             color='yellow',
+             transform=ax2.transAxes, fontsize=est.fuentes.tamano_anotacion,
+             color=est.paleta.terciario,
              bbox=dict(boxstyle='round,pad=0.2', facecolor='black', alpha=0.5))
     axes.append(ax2)
 
@@ -468,7 +489,7 @@ def panel_segmentacion(
     mask_bool    = mascara_display > 0
     mascara_rgba[mask_bool] = [1.0, 0.3, 0.0, alpha_overlay]  # naranja semitransparente
     ax3.imshow(mascara_rgba, origin='lower')
-    ax3.set_title(etiqueta_overlay, fontsize=est.fuente_ejes, pad=4)
+    ax3.set_title(etiqueta_overlay, fontsize=est.fuentes.tamano_etiqueta, pad=4)
     ax3.set_xticks([]); ax3.set_yticks([])
     axes.append(ax3)
 
@@ -478,22 +499,22 @@ def panel_segmentacion(
         img_dentro  = img_ref[mask_bool].astype(np.float64)
         img_fuera   = img_ref[~mask_bool].astype(np.float64)
         bins = min(80, max(20, int(np.sqrt(len(img_dentro)))))
-        ax4.hist(img_fuera,  bins=bins, alpha=0.5, color='steelblue',
+        ax4.hist(img_fuera,  bins=bins, alpha=0.5, color=est.paleta.primario,
                  label='Fondo',  density=True, edgecolor='none')
-        ax4.hist(img_dentro, bins=bins, alpha=0.7, color='tomato',
+        ax4.hist(img_dentro, bins=bins, alpha=0.7, color=est.paleta.secundario,
                  label='Objeto', density=True, edgecolor='none')
         ax4.set_title('Intensidades: objeto vs fondo',
-                      fontsize=est.fuente_ejes - 1, pad=3)
-        ax4.set_xlabel('Intensidad', fontsize=est.fuente_ticks)
-        ax4.set_ylabel('Densidad',   fontsize=est.fuente_ticks)
-        ax4.tick_params(labelsize=est.fuente_ticks - 1)
-        ax4.legend(fontsize=est.fuente_anotaciones, frameon=False)
+                      fontsize=est.fuentes.tamano_etiqueta - 1, pad=3)
+        ax4.set_xlabel('Intensidad', fontsize=est.fuentes.tamano_tick)
+        ax4.set_ylabel('Densidad',   fontsize=est.fuentes.tamano_tick)
+        ax4.tick_params(labelsize=est.fuentes.tamano_tick - 1)
+        ax4.legend(fontsize=est.fuentes.tamano_anotacion, frameon=False)
         ax4.spines['top'].set_visible(False)
         ax4.spines['right'].set_visible(False)
         ax4.grid(True, linestyle='--', alpha=0.4, axis='y')
         axes.append(ax4)
 
-    fig.suptitle(titulo_general, fontsize=est.fuente_titulo,
+    fig.suptitle(titulo_general, fontsize=est.fuentes.tamano_titulo,
                  fontweight='bold', y=1.01)
     plt.tight_layout()
     if mostrar:
@@ -505,6 +526,7 @@ def panel_segmentacion(
 # 4. Panel multicanal
 # ─────────────────────────────────────────────────────────────
 
+@_con_estilo
 def panel_canales(
     canales: List[np.ndarray],
     nombres_canales: List[str],
@@ -513,7 +535,7 @@ def panel_canales(
     titulo_general: str = 'QC — Canales de Fluorescencia',
     normalizar: Literal['minmax', 'percentil', 'log', 'sqrt', 'ninguno'] = 'percentil',
     mostrar_stats: bool = True,
-    estetica: Optional[EsteticaGrafico] = None,
+    estetica: Optional[EstiloGrafico] = None,
     mostrar: bool = True,
 ) -> Tuple[Figure, np.ndarray]:
     """
@@ -532,7 +554,7 @@ def panel_canales(
         titulo_general: Título del panel.
         normalizar: Modo de normalización de display.
         mostrar_stats: Si True, anota estadísticas.
-        estetica: Objeto EsteticaGrafico.
+        estetica: Objeto EstiloGrafico (ver bioimagelab/estetica).
         mostrar: Si True, llama plt.show().
 
     Returns:
@@ -563,7 +585,7 @@ def panel_canales(
             cmap=cmap_c,
             normalizar=normalizar,
             mostrar_stats=mostrar_stats,
-            fuente_titulo=est.fuente_ejes,
+            fuente_titulo=est.fuentes.tamano_etiqueta,
         )
 
     if imagen_merge is not None:
@@ -578,10 +600,10 @@ def panel_canales(
                         0, 1),
                 origin='lower',
             )
-        ax_merge.set_title('Merge', fontsize=est.fuente_ejes, pad=4)
+        ax_merge.set_title('Merge', fontsize=est.fuentes.tamano_etiqueta, pad=4)
         ax_merge.set_xticks([]); ax_merge.set_yticks([])
 
-    fig.suptitle(titulo_general, fontsize=est.fuente_titulo,
+    fig.suptitle(titulo_general, fontsize=est.fuentes.tamano_titulo,
                  fontweight='bold', y=1.01)
     plt.tight_layout()
     if mostrar:
@@ -593,6 +615,7 @@ def panel_canales(
 # 5. Panel de z-stack
 # ─────────────────────────────────────────────────────────────
 
+@_con_estilo
 def panel_zstack(
     zstack: np.ndarray,
     titulo_general: str = 'QC — Proyecciones Z-Stack',
@@ -600,7 +623,7 @@ def panel_zstack(
     normalizar: Literal['minmax', 'percentil', 'log', 'sqrt', 'ninguno'] = 'percentil',
     mostrar_stats: bool = True,
     mostrar_planos_muestra: int = 3,
-    estetica: Optional[EsteticaGrafico] = None,
+    estetica: Optional[EstiloGrafico] = None,
     mostrar: bool = True,
 ) -> Tuple[Figure, np.ndarray]:
     """
@@ -631,7 +654,7 @@ def panel_zstack(
         mostrar_planos_muestra: Número de planos Z individuales a mostrar
                                en la segunda fila (0 → no se muestra segunda fila).
 
-        estetica: Objeto EsteticaGrafico.
+        estetica: Objeto EstiloGrafico (ver bioimagelab/estetica).
 
         mostrar: Si True, llama plt.show().
 
@@ -673,7 +696,7 @@ def panel_zstack(
             titulo=nombre, cmap=cmap,
             normalizar=normalizar,
             mostrar_stats=mostrar_stats,
-            fuente_titulo=est.fuente_ejes,
+            fuente_titulo=est.fuentes.tamano_etiqueta,
         )
 
     # Ocultar subplots vacíos de fila 1
@@ -689,14 +712,14 @@ def panel_zstack(
                 titulo=f'Plano Z={iz} / {n_z-1}',
                 cmap=cmap, normalizar=normalizar,
                 mostrar_stats=False,
-                fuente_titulo=est.fuente_ejes - 1,
+                fuente_titulo=est.fuentes.tamano_etiqueta - 1,
             )
         for col in range(n_cols_fila2, n_cols):
             axes[1, col].set_visible(False)
 
     fig.suptitle(
         f'{titulo_general}  ({n_z} planos Z | {arr.shape[1]}×{arr.shape[2]} px)',
-        fontsize=est.fuente_titulo, fontweight='bold', y=1.01,
+        fontsize=est.fuentes.tamano_titulo, fontweight='bold', y=1.01,
     )
     plt.tight_layout()
     if mostrar:

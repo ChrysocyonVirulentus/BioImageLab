@@ -1,0 +1,30 @@
+# Pipeline con control de calidad visual y gráficos dentro del DAG.
+#   estilo:  preset (matrix, luxury_minimal_neon, otonal, iwanttopublish, ...), ruta .json, o {base: preset, <overrides>}
+#   figuras: formatos (png, jpg, svg, pdf) y dpi de TODAS las figuras (gráficos y QC)
+#   qc:      panel por paso + qc_pasos.tsv que demuestra qué pasos modificaron la imagen
+nombre_pipeline: qc_graficos
+modo: estricto
+estilo: {base: matrix, tamano_titulo: 16}
+figuras: {formatos: [png, svg], dpi: 200}
+qc: {activar: true, canal: 3}
+etapas:
+  - preprocesamiento:
+      - {metodo: max_norm, canal: 3, tipo_aplicacion: global, anchor: post_norm}
+  - filtracion:
+      - {metodo: fft_pasabajo, canal: 3, tipo_aplicacion: por_corte_espaciotemporal, params: {radio: 5}, anchor: post_filtrado}
+  - split:
+      nombre: rama_segmentacion
+      desde: post_norm
+      etapas:
+        - preprocesamiento:
+            - {metodo: to_uint8, canal: 3, tipo_aplicacion: global}
+        - segmentacion:
+            - {metodo: otsu, canal: C3}
+  - merge: {nombre: fusion, estrategia: imagen_mascara, imagen: post_filtrado, mascara: rama_segmentacion}
+  - cuantificacion:
+      - {metodo: media_intensidad, canal: 3}
+      - {metodo: area, canal: 3}
+  - graficos:
+      - metodo: histograma_intensidad
+        params: {columna: media_intensidad, bins: 16}
+        entradas: {data: cuantificacion_media_intensidad}

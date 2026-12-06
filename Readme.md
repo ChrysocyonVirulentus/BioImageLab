@@ -125,29 +125,29 @@ nucleo/
 │   ├── ControladorAnalizador.py
 │   └── Controlador_BioImagen.py # I/O, metadatos, e iteracion
 │
-├── preprocesador/
-│   ├── normalizador/
-│   │   ├── normalizador.py               # Handler de la normalizacion : por el metodo y por el corte confocal.
-│   │   └── metodosNormalizacion.py       # Metodos zscore, max, mim_max, y por percentil.
+├── normalizador/                         # Cambio de escala y de tipo de dato (dominio "normalizacion")
+│   ├── Metodos_Normalizacion.py          # zscore, max, min_max, percentil
+│   └── Metodos_CambioTipos.py            # to_uint8, to_uint16
+│
+├── corrector/                            # CORRECCIÓN de artefactos de adquisición (dominio "correccion")
+│   ├── iluminacion/
+│   │    ├── ajuste_superficie.py         # AjustePolinomial, AjustePlano, AjusteMediana (estiman el mapa de iluminación)
+│   │    ├── sombreado.py                 # SombreadoLowPass / Polinomial / Plano / MedianaStack (+ variantes con array)
+│   │    ├── flat_field.py
+│   │    ├── correccion_fondo.py
+│   │    └── rolling_ball.py
 │   │
-│   └── corrector/                        # ATENCION : NO IMPLEMENTADO TODAVIA
-│          ├── iluminacion/
-│          │    ├── flat_field.py 
-│          │    ├── correccion_fondo.py 
-│          │    ├── rolling_ball.py 
-│          │    └── sombreado.py 
-│          │ 
-│          ├── artefactos/
-│          │    ├── dead_pixels.py 
-│          │    ├── hot_pixels.py         # Esto es mas una correccion de artefactos sencilla sin modelado.
-│          │    └── striping.py 
-│          │ 
-│          └── deformaciones/             # Correciones mas complejas usando transformaciones y modelado rigido, afin y elastico. Utilizan modelado.
-│              ├── afin.py
-│              ├── rigida.py
-│              ├── elastica.py
-│              ├── demons.py
-│              └── b_splines.py
+│   ├── artefactos/                       # ATENCIÓN: stubs, NO IMPLEMENTADOS TODAVÍA
+│   │    ├── dead_pixels.py
+│   │    ├── hot_pixels.py                # Corrección de artefactos sencilla, sin modelado.
+│   │    └── striping.py
+│   │
+│   └── deformaciones/                    # ATENCIÓN: stubs. Correcciones con transformaciones y modelado rígido, afín y elástico.
+│        ├── afin.py
+│        ├── rigida.py
+│        ├── elastica.py
+│        ├── demons.py
+│        └── b_splines.py
 │
 │
 ├── filtrador/                            # Su misión es la REDUCCIÓN (Ruido/Fondo)

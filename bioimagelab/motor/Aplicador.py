@@ -94,6 +94,21 @@ def separar_parametros(meta: MetadatosMetodo, params: Mapping[str, Any]) -> Tupl
 # =====================================================================
 # SALIDAS HETEROGÉNEAS → TABLA   (la frontera ndarray → DataFrame)
 # =====================================================================
+def _a_filas(res: Any, meta: MetadatosMetodo, avisos: List[str]) -> List[Dict[str, Any]]:
+    """
+    Punto de entrada de la conversión a TABLA. Si la clase declara `columnas_salida` y devuelve una
+    tupla de vectores de igual largo (una NUBE DE PUNTOS, p. ej. bordes subpíxel), se genera una fila
+    por punto con esas columnas; en cualquier otro caso rige `_a_fila` (escalares, dicts, vectores...).
+    """
+    cols = getattr(meta.clase, "columnas_salida", None)
+    if cols and isinstance(res, (tuple, list)) and len(res) == len(cols):
+        vectores = [np.asarray(v).ravel() for v in res]
+        if len({len(v) for v in vectores}) == 1:
+            return [dict(zip(cols, fila)) for fila in zip(*[v.tolist() for v in vectores])] or \
+                   [{c: float("nan") for c in cols}]        # sin puntos: una fila vacía conserva (t,z,canal)
+    return _a_fila(res, meta.nombre, avisos)
+
+
 def _a_fila(valor: Any, metrica: str, avisos: List[str]) -> List[Dict[str, Any]]:
     """
     Normaliza lo que devuelve un cuantificador para UN corte a una lista de filas (dicts).
@@ -133,7 +148,8 @@ def _a_fila(valor: Any, metrica: str, avisos: List[str]) -> List[Dict[str, Any]]
 # CREACIÓN DEL OPERADOR
 # =====================================================================
 def crear_operador(meta: MetadatosMetodo, *, nodo: str, params: Optional[Mapping[str, Any]] = None,
-                   canal: Canal = 0, aplicacion: Optional[str] = None) -> Operador:
+                   canal: Canal = 0, aplicacion: Optional[str] = None,
+                   estilo: Optional[Any] = None) -> Operador:
     """
     Construye el operador de un nodo-método. Se llama UNA vez al compilar; el operador devuelto
     se ejecuta una vez por imagen (en batch, N veces).
@@ -146,8 +162,12 @@ def crear_operador(meta: MetadatosMetodo, *, nodo: str, params: Optional[Mapping
 
     def _operar(entradas: Mapping[str, Any]) -> Resultado:
         try:
-            init_kw, call_kw = separar_parametros(meta, params or {})
+            parametros = dict(params or {})
+            estilo_nodo = parametros.pop("estilo", None)         # reservado: estilo propio de un gráfico
+            init_kw, call_kw = separar_parametros(meta, parametros)
             instancia = meta.clase(**init_kw)
+            if meta.salida is TipoDato.FIGURA:
+                return _ejecutar_figura(meta, instancia, entradas, call_kw, nodo, estilo_nodo or estilo)
             if meta.salida is TipoDato.TABLA and any(p.tipo is TipoDato.TABLA for p in meta.puertos):
                 return _ejecutar_tabla_a_tabla(meta, instancia, entradas, call_kw, nodo)
             return _ejecutar_volumen(meta, instancia, entradas, call_kw, nodo, canal, aplicacion)
@@ -155,6 +175,21 @@ def crear_operador(meta: MetadatosMetodo, *, nodo: str, params: Optional[Mapping
             return _err(f"{type(e).__name__}: {e}", e)
 
     return _operar
+
+
+def _ejecutar_figura(meta, instancia, entradas, call_kw, nodo, estilo_ref) -> Resultado:
+    """
+    Camino de los GRÁFICOS (TABLA o IMAGEN → FIGURA). El estilo se inyecta como `estetica` y rige
+    solo durante la creación de la figura (contexto de matplotlib, sin efectos globales).
+    """
+    from bioimagelab.estetica.Registro_Estilos import cargar_estilo
+    est = cargar_estilo(estilo_ref).unwrap()
+    puerto = meta.puertos[0].nombre
+    with est.contexto():
+        fig = instancia(**{puerto: entradas[puerto]}, estetica=est, **call_kw)
+    if not hasattr(fig, "savefig"):
+        raise TypeError(f"'{meta.clave}' debía devolver una figura de matplotlib, devolvió {type(fig).__name__}")
+    return Ok(fig, (LogEvento(etapa=meta.clave, mensaje=f"nodo '{nodo}' OK (figura, estilo '{est.nombre}')"),))
 
 
 def _ejecutar_tabla_a_tabla(meta, instancia, entradas, call_kw, nodo) -> Resultado:
@@ -192,6 +227,8 @@ def _ejecutar_volumen(meta, instancia, entradas, call_kw, nodo, canal, aplicacio
     """Camino común de IMAGEN/MASCARA → (IMAGEN | MASCARA | TABLA), aplicando la estrategia por bloques."""
     politica = POLITICAS.get(meta.dominio, _POLITICA_BASE)
     presentes = [p for p in meta.puertos if p.nombre in entradas and isinstance(entradas[p.nombre], BioImagenData)]
+    if not presentes:
+        raise ValueError(f"'{meta.clave}' no recibió ninguna imagen: ningún nodo anterior alimenta sus puertos {[p.nombre for p in meta.puertos]}")
     # `canal` se interpreta sobre la IMAGEN (no sobre la máscara, que suele tener un solo canal)
     principal: BioImagenData = entradas[next((p for p in presentes if p.tipo is TipoDato.IMAGEN), presentes[0]).nombre]
     estrategia = Aplicacion.desde_texto(aplicacion)
@@ -225,7 +262,7 @@ def _ejecutar_volumen(meta, instancia, entradas, call_kw, nodo, canal, aplicacio
                 bloque = {n: v[idx] for n, v in vols.items()}
                 res = instancia(**bloque, **call_kw)
                 t, z = _indices_tz(idx)
-                for fila in _a_fila(res, meta.nombre, avisos):
+                for fila in _a_filas(res, meta, avisos):
                     filas.append({"t": t, "z": z, "canal": principal.canales[c], **fila})
         elif meta.nombre in SHAPE_LIBRE:
             if estrategia is not Aplicacion.POR_CORTE_ESPACIOTEMPORAL:
@@ -334,7 +371,8 @@ def _primario(res: Any, shape: tuple, meta: MetadatosMetodo, avisos: List[str],
         if politica.ajustar_singletons and res.shape != shape and res.size == int(np.prod(shape)):
             res = res.reshape(shape)
         if res.shape != shape:
-            raise ValueError(f"shape inválido: esperado {shape}, obtenido {res.shape}")
+            raise ValueError(f"shape inválido: esperado {shape}, obtenido {res.shape}. Si el método tiene un "
+                             f"parámetro que elige qué devolver (p. ej. `salida:` en gabor), indicalo bajo params:")
         return res
     if isinstance(res, (tuple, list)):
         for r in res:

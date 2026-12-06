@@ -315,10 +315,13 @@ class BlockMatching3D(FiltroNoLocal):
         # sigma_psd debe estar en la escala de la imagen [0, 1]
         sigma_normalizado = self.sigma_psd / 255.0
         
+        # bm3d ≥ 4 espera un enum BM3DStages (no el texto 'hard'/'all')
+        etapas = self.bm3d.BM3DStages
+        etapa = etapas.HARD_THRESHOLDING if self.stage_arg == 'hard' else etapas.ALL_STAGES
         img_filtrada = self.bm3d.bm3d(
             img_float,
             sigma_psd=sigma_normalizado,
-            stage_arg=self.stage_arg
+            stage_arg=etapa
         )
         
         # Convertir de vuelta al tipo original
