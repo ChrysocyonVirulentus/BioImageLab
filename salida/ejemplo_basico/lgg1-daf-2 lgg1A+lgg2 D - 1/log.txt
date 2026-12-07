@@ -1,8 +1,8 @@
 ==============================================================================
 LOG DE PIPELINE 'ejemplo_basico'
 imagen : ejemplos/lgg1-daf-2 lgg1A+lgg2 D - 1.ids
-modo   : suave
-fecha  : 2026-12-06T05:49:31
+modo   : estricto
+fecha  : 2026-12-06T06:43:23
 ==============================================================================
 
 1) VERIFICACIÓN DEL DAG
@@ -22,6 +22,9 @@ fecha  : 2026-12-06T05:49:31
 3) ARCHIVOS PRODUCIDOS
    salida/ejemplo_basico/lgg1-daf-2 lgg1A+lgg2 D - 1/cuantificacion_media_intensidad.tsv
    salida/ejemplo_basico/lgg1-daf-2 lgg1A+lgg2 D - 1/cuantificacion_area.tsv
+   salida/ejemplo_basico/lgg1-daf-2 lgg1A+lgg2 D - 1/qc_pasos.tsv
+   salida/ejemplo_basico/lgg1-daf-2 lgg1A+lgg2 D - 1/qc_pasos_1.png
+   salida/ejemplo_basico/lgg1-daf-2 lgg1A+lgg2 D - 1/qc_pasos_1.svg
 
 ==============================================================================
 RESULTADO: OK
