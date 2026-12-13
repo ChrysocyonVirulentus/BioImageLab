@@ -137,18 +137,24 @@ nucleo/
 │   │    ├── correccion_fondo.py
 │   │    └── rolling_ball.py
 │   │
-│   ├── artefactos/                       # ATENCIÓN: stubs, NO IMPLEMENTADOS TODAVÍA
+│   ├── artefactos/                       # Píxeles anómalos y rayado (dominio "correccion")
+│   │    ├── _comun.py                    # base: detección por mediana local / persistencia temporal
 │   │    ├── dead_pixels.py
 │   │    ├── hot_pixels.py                # Corrección de artefactos sencilla, sin modelado.
 │   │    └── striping.py
 │   │
-│   └── deformaciones/                    # ATENCIÓN: stubs. Correcciones con transformaciones y modelado rígido, afín y elástico.
+│   └── deformaciones/                    # REGISTRO de cuadros (T o Z) con las funciones de transformación: rígida, afín, demons, elástica, B-splines (NO son inocuos: verificar con --qc)
+│        ├── registro_comun.py             # base RegistradorDeStack, estimadores y campos de deformación
 │        ├── afin.py
 │        ├── rigida.py
 │        ├── elastica.py
 │        ├── demons.py
 │        └── b_splines.py
 │
+│
+├── multiescala/                          # DESCOMPOSICIÓN multiescala (dominio "multiescala"): el método aparte que alimenta al resto
+│   └── Descomposiciones.py               # Wavelet, PiramideLaplaciana, EspacioEscala (DoG) → ResultadoMultiescala ; Reconstruir
+│                                         # (la clase ResultadoMultiescala vive en nucleo/Multiescala.py; ver docs/MULTIESCALA.md)
 │
 ├── filtrador/                            # Su misión es la REDUCCIÓN (Ruido/Fondo)
 │   ├── locales/                          # Dominio espacial
@@ -158,7 +164,8 @@ nucleo/
 │   │   └── Filtros_Ffts.py               # Fast Fourier Transformations : PasaBajo, PasaAlto, PasaBanda, BandStop, FiltradoNotch
 │   │
 │   ├── multiescala/                      # Dominio Multiescala
-│   │   └── Filtros_Multiescala.py        # Diferencia Laplaciana, Diferencia Gaussiana, Wavelets, PiramideLaplaciana
+│   │   ├── Filtros_Multiescala.py        # Diferencia Laplaciana, Diferencia Gaussiana + MOTORES de wavelet y pirámide (ya no son métodos)
+│   │   └── Filtros_Coeficientes.py       # DenoisingMultiescala, AislarEscalas: filtran una DESCOMPOSICIÓN
 │   │
 │   ├── variacionales/                    # ATENCION : NO IMPLEMENTADO TODAVIA
 │   │   └── total_variacion.py
@@ -187,6 +194,9 @@ nucleo/
 │   ├── estructura/                         # Vesselness filters : Son realzadores que no buscan bordes, sino "tubos" (neuritas, vasos, filamentos de actina).
 │   │   └── Realzadores_Estructurales.py    # Hessiano, Frangi, Sato, TensorEstructural
 │   │ 
+│   ├── multiescala/                        # Realce por escala sobre una DESCOMPOSICIÓN
+│   │   └── Realzadores_Multiescala.py      # RealceMultiescala
+│   │
 │   └── gradientes/
 │       └── Realzadores_Gradientes.py       # Laplaciano, LaplacianoCero, Canny, Sobel, Scharr, Prewitt, Roberts 
 │
@@ -215,11 +225,20 @@ nucleo/
 │   ├── espectrales/ 
 │   │   └── Transfromadores_Espectrales.py  # Fourier, Wavelet, Gabor
 │   │ 
+│   ├── multiescala/                        # Transformaciones de la representación multiescala
+│   │   └── Transformadores_Multiescala.py  # FusionMultiescala, CompresionMultiescala
+│   │
 │   └── integrales/             
 │        └── Transfromadores_Proyectivos.py # Radon, IntegralDeLinea, Hough, TransformadaDistanciaGeodesica, TransformadaHilbert, Abel
 │
 │
 ├── cuantificador/
+│   ├── multiescala/                  # Estadísticos de una DESCOMPOSICIÓN (salida: tabla)
+│   │   └── Cuantificadores_Multiescala.py # EstadisticosMultiescala, TexturaMultiescala
+│   │
+│   ├── deriva/
+│   │   └── Cuantificadores_Deriva.py     # Deriva: desplazamiento de cada cuadro respecto de la referencia
+│   │
 │   ├── intensidad/
 │   │   └── Cuantificadores_Intensidad.py # MediaIntensidad, IntensidadIntegrada, MaximoIntensidad, MinimoIntensidad, MedianaIntensidad, DesviacionEstandar, CoeficienteVariacion, PercentilIntensidad, RelacionSenialRuido, AsimetriaIntensidad, CurtosisIntensidad, PerfilLineal
 │   │

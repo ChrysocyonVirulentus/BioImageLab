@@ -29,20 +29,20 @@ def _op(registro, dom, nom, **k):
 
 
 def test_haralick_usa_la_clase_glcm_correcta(registro, datos):
-    img, _, mask, _ = datos
+    img, _, mask, _, _ = datos
     r = _op(registro, "cuantificacion", "haralick")({"img_segmentada": mask, "img_procesada": img})
     assert r.es_ok(), r.error.mensaje
     assert r.value.shape[0] == 3 and r.value.shape[1] > 10
 
 
 def test_metricas_esqueleticas_acepta_conectividad_8(registro, datos):
-    _, _, mask, _ = datos
+    _, _, mask, _, _ = datos
     assert _op(registro, "cuantificacion", "metricas_esqueleticas")({"img_segmentada": mask}).es_ok()
 
 
 @pytest.mark.parametrize("nombre,dominio", [("bilateral", "filtracion"), ("mediana", "filtracion")])
 def test_filtros_opencv_aceptan_cualquier_dtype(registro, datos, nombre, dominio):
-    img, *_ = datos
+    img = datos[0]
     for dtype in (np.uint8, np.uint16, np.float64):
         vol = BioImagenData.desde_array(img.datos.astype(dtype))
         params = {"diam": 5} if nombre == "bilateral" else {"mascara": 7}
@@ -51,14 +51,14 @@ def test_filtros_opencv_aceptan_cualquier_dtype(registro, datos, nombre, dominio
 
 
 def test_laplaciano_cero_devuelve_una_tabla_de_puntos(registro, datos):
-    img, *_ = datos
+    img = datos[0]
     r = _op(registro, "realzado", "laplaciano_cero")({"img": img})
     assert r.es_ok(), r.error.mensaje
     assert {"t", "z", "canal", "x", "y", "orientacion"} <= set(r.value.columns) and len(r.value) > 0
 
 
 def test_gabor_modo_de_salida(registro, datos):
-    img, *_ = datos
+    img = datos[0]
     m = registro.metadatos("transformacion", "gabor")
     assert _op(registro, "transformacion", "gabor", params={"salida": "magnitud_max"})({"img": img}).es_ok()
     r = _op(registro, "transformacion", "gabor")({"img": img})                       # banco (3D): error explicativo
@@ -66,7 +66,7 @@ def test_gabor_modo_de_salida(registro, datos):
 
 
 def test_los_metodos_no_ejecutables_lo_dicen_en_el_catalogo(registro):
-    for clave in ("transformacion/deformar", "transformacion/wavelet", "filtracion/wavelet"):
+    for clave in ("transformacion/deformar",):
         dom, nom = clave.split("/")
         m = registro.metadatos(dom, nom)
         assert not m.ejecutable and m.motivo_no_ejecutable

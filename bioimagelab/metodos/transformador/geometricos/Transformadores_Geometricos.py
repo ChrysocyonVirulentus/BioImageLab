@@ -573,3 +573,80 @@ class Remuestreo(TransformadorGeometrico):
         
         f_y, f_x = factor
         return zoom(img.astype(float), (f_y, f_x), order=self.orden)
+
+
+_INTERPOLACION_CV2 = {'nearest': cv2.INTER_NEAREST, 'linear': cv2.INTER_LINEAR, 'cubic': cv2.INTER_CUBIC}
+_BORDE_CV2 = {'reflect': cv2.BORDER_REFLECT, 'constant': cv2.BORDER_CONSTANT, 'nearest': cv2.BORDER_REPLICATE,
+              'wrap': cv2.BORDER_WRAP}
+
+
+@registrar_en("transformacion")
+class Traslacion(TransformadorGeometrico):
+    """
+        Traslación (desplazamiento) de la imagen en píxeles, con subpíxel.
+
+        Mueve el contenido de la imagen: dy > 0 lo baja, dx > 0 lo corre a la derecha. Es la transformación
+        más simple de un registro rígido y la que corrige deriva de platina entre cuadros.
+
+        Usos microscopía:
+            - Alinear cuadros de un time-lapse o planos de un z-stack, - compensar deriva medida
+    """
+    nombre = "traslacion"
+
+    def __init__(self, dy: float = 0.0, dx: float = 0.0,
+                 interpolacion: Literal['linear', 'cubic', 'nearest'] = 'linear',
+                 modo_borde: Literal['reflect', 'constant', 'nearest', 'wrap'] = 'reflect'):
+        """
+            Args:
+                dy: Desplazamiento vertical (px). Admite fracciones.
+                dx: Desplazamiento horizontal (px). Admite fracciones.
+                interpolacion: 'nearest' (0), 'linear' (1) o 'cubic' (3)
+                modo_borde: Qué poner donde falta información ('reflect', 'constant' = ceros, 'nearest', 'wrap')
+        """
+        self.dy, self.dx = dy, dx
+        self.interpolacion, self.modo_borde = interpolacion, modo_borde
+
+    def __call__(self, img: np.ndarray) -> np.ndarray:
+        self._validar_imagen(img)
+        orden = {'nearest': 0, 'linear': 1, 'cubic': 3}[self.interpolacion]
+        return ndimage.shift(img.astype(float), (self.dy, self.dx), order=orden, mode=self.modo_borde)
+
+
+@registrar_en("transformacion", defaults_provisorios={"matriz": [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0]]})
+class TransformacionAfin(TransformadorGeometrico):
+    """
+        Transformación afín 2D dada por una matriz 2x3: [[a, b, tx], [c, d, ty]].
+
+        Cubre traslación, rotación, escala, cizalla y combinaciones. Con mapa_inverso=False la matriz lleva puntos de
+        la imagen de entrada a la de salida (x' = a·x + b·y + tx); con mapa_inverso=True es el mapa inverso
+        (la convención de cv2.findTransformECC). Es la función con la que los correctores rígido y afín aplican
+        la transformación que estimaron.
+
+        NOTA (pipelines): si no se indica, se usa el valor PROVISORIO matriz=[[1, 0, 0], [0, 1, 0]] (identidad: no
+        modifica la imagen). Es solo un valor de reserva para que el método corra en cualquier DAG; el log lo avisa.
+        Ajústelo según lo que necesite su imagen, bajo `params:` del paso.
+    """
+    nombre = "transformacion_afin"
+
+    def __init__(self, matriz: np.ndarray, mapa_inverso: bool = False,
+                 interpolacion: Literal['linear', 'cubic', 'nearest'] = 'linear',
+                 modo_borde: Literal['reflect', 'constant', 'nearest', 'wrap'] = 'reflect'):
+        """
+            Args:
+                matriz: Matriz afín 2x3
+                mapa_inverso: True si `matriz` ya es el mapa de la salida hacia la entrada
+                interpolacion: 'nearest', 'linear' o 'cubic'
+                modo_borde: Qué poner donde falta información
+        """
+        matriz = np.asarray(matriz, dtype=np.float64)
+        if matriz.shape != (2, 3):
+            raise ValueError(f"matriz debe ser 2x3, tiene forma {matriz.shape}")
+        self.matriz, self.mapa_inverso = matriz, mapa_inverso
+        self.interpolacion, self.modo_borde = interpolacion, modo_borde
+
+    def __call__(self, img: np.ndarray) -> np.ndarray:
+        self._validar_imagen(img)
+        flags = _INTERPOLACION_CV2[self.interpolacion] | (cv2.WARP_INVERSE_MAP if self.mapa_inverso else 0)
+        alto, ancho = img.shape
+        return cv2.warpAffine(img.astype(np.float64), self.matriz, (ancho, alto), flags=flags,
+                              borderMode=_BORDE_CV2[self.modo_borde])

@@ -240,7 +240,8 @@ class DiferenciaLaplaciana(FiltroMultiescala):
         
         return dol.astype(img.dtype)
 
-@registrar_en("filtracion")
+# (Ya no se registra como método: es el MOTOR de la descomposición `multiescala/piramide_laplaciana`,
+# que homologa su salida en un ResultadoMultiescala. Ver metodos/multiescala/Descomposiciones.py.)
 class PiramideLaplaciana(FiltroMultiescala):
     """
         Pirámide Laplaciana para descomposición multiescala de la imagen.
@@ -364,7 +365,8 @@ class PiramideLaplaciana(FiltroMultiescala):
         
         return img_reconstruida
 
-@registrar_en("filtracion", no_ejecutable="devuelve una descomposición multiescala (coeficientes de distinto tamaño): falta un tipo COLECCION o un modo de reconstrucción")
+# (Ya no se registra como método: es el MOTOR de la descomposición `multiescala/wavelet`,
+# que homologa su salida en un ResultadoMultiescala. Ver metodos/multiescala/Descomposiciones.py.)
 class WaveletTransform(FiltroMultiescala):
     """
         Transformada Wavelet para análisis tiempo-frecuencia multiescala.

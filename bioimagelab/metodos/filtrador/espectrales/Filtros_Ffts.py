@@ -302,7 +302,7 @@ class FFTBandStop(FiltroEspectral):
         # Filtro Butterworth de orden 2
         return 1.0 / (1.0 + ((dist * self.ancho) / denom)**(2 * 2))
 
-@registrar_en("filtracion")
+@registrar_en("filtracion", defaults_provisorios={'puntos_ruido': [[20, 30]]})
 class FiltracionNotch(FiltroEspectral):
     """
         Filtro notch para eliminación de múltiples frecuencias específicas.
@@ -328,6 +328,10 @@ class FiltracionNotch(FiltroEspectral):
         Nota:
             Los puntos se especifican en coordenadas relativas al centro del espectro.
             El filtro automáticamente maneja los puntos simétricos.
+
+        NOTA (pipelines): si no se indica, se usa el valor PROVISORIO puntos_ruido=[[20, 30]] (el ejemplo de este docstring: un notch moderado en (20, 30) y su simétrico).
+        Es solo un valor de reserva para que el método corra en cualquier DAG; el log lo avisa.
+        Ajústelo según lo que necesite su imagen, bajo `params:` del paso.
     """
     nombre = "filtrado_notch"
     

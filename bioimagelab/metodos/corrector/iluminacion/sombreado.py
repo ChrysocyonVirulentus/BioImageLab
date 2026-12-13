@@ -288,7 +288,7 @@ class SombreadoPlano(SombreadoAjuste):
                                      unilateral=unilateral, piso_relativo=piso_relativo))
 
 
-@registrar_en("correccion")
+@registrar_en("correccion", aplicacion_por_defecto="global")
 class SombreadoMedianaStack(Sombreado):
     """
         Corrección usando la mediana del PROPIO volumen [T,Z,Y,X] como estimación del sombreado.

@@ -92,6 +92,48 @@ def separar_parametros(meta: MetadatosMetodo, params: Mapping[str, Any]) -> Tupl
 
 
 # =====================================================================
+# VALORES PROVISORIOS Y ARRAYS DESDE YAML
+# =====================================================================
+def _completar_provisorios(meta: MetadatosMetodo, params: Dict[str, Any], nodo: str) -> Tuple[Dict[str, Any], List[LogEvento]]:
+    """
+    Parámetros OBLIGATORIOS no indicados que el método declaró con un valor provisorio (`defaults_provisorios`):
+    se inyectan y se devuelve un AVISO por cada uno para el log. Así el método corre en cualquier DAG, pero el
+    usuario queda advertido de que debe ajustarlo.
+    """
+    completos, avisos = dict(params), []
+    for nombre, valor in meta.defaults_provisorios.items():
+        if nombre not in completos:
+            completos[nombre] = valor
+            avisos.append(LogEvento(etapa=meta.clave, nivel=NivelLog.WARN,
+                                    mensaje=f"nodo '{nodo}': se usó el valor PROVISORIO {nombre}={valor!r} porque no se indicó. "
+                                            f"Ajústelo según su imagen: params: {{{nombre}: ...}}"))
+    return completos, avisos
+
+
+def _como_arrays(meta: MetadatosMetodo, kwargs: Dict[str, Any], llamada: bool = False) -> Dict[str, Any]:
+    """
+    Un YAML solo tiene listas: si el parámetro está anotado como np.ndarray (o List[np.ndarray]) y llega una lista,
+    se convierte. Así los kernels, puntos y curvas se pueden escribir directamente en el YAML.
+    """
+    import inspect
+    fn = meta.clase.__call__ if llamada else meta.clase.__init__
+    firma = inspect.signature(fn).parameters
+    out = dict(kwargs)
+    for k, v in kwargs.items():
+        anot = str(getattr(firma.get(k), "annotation", "")) if k in firma else ""
+        if "ndarray" in anot and isinstance(v, (list, tuple)):
+            lista_de_arrays = anot.replace("typing.", "").startswith(("List", "list", "Sequence"))
+            out[k] = [np.asarray(x, dtype=float) for x in v] if lista_de_arrays else np.asarray(v, dtype=float)
+    return out
+
+
+def _con_avisos(r: Resultado, avisos: List[LogEvento]) -> Resultado:
+    if not avisos:
+        return r
+    return Ok(r._value, r._log + tuple(avisos)) if isinstance(r, Ok) else Err(r._error, r._log + tuple(avisos))  # type: ignore[attr-defined]
+
+
+# =====================================================================
 # SALIDAS HETEROGÉNEAS → TABLA   (la frontera ndarray → DataFrame)
 # =====================================================================
 def _a_filas(res: Any, meta: MetadatosMetodo, avisos: List[str]) -> List[Dict[str, Any]]:
@@ -100,6 +142,8 @@ def _a_filas(res: Any, meta: MetadatosMetodo, avisos: List[str]) -> List[Dict[st
     tupla de vectores de igual largo (una NUBE DE PUNTOS, p. ej. bordes subpíxel), se genera una fila
     por punto con esas columnas; en cualquier otro caso rige `_a_fila` (escalares, dicts, vectores...).
     """
+    if isinstance(res, pd.DataFrame):                   # el método ya devuelve una tabla (p. ej. una fila por cuadro)
+        return res.to_dict("records")
     cols = getattr(meta.clase, "columnas_salida", None)
     if cols and isinstance(res, (tuple, list)) and len(res) == len(cols):
         vectores = [np.asarray(v).ravel() for v in res]
@@ -164,13 +208,19 @@ def crear_operador(meta: MetadatosMetodo, *, nodo: str, params: Optional[Mapping
         try:
             parametros = dict(params or {})
             estilo_nodo = parametros.pop("estilo", None)         # reservado: estilo propio de un gráfico
+            parametros, avisos = _completar_provisorios(meta, parametros, nodo)
             init_kw, call_kw = separar_parametros(meta, parametros)
+            init_kw, call_kw = _como_arrays(meta, init_kw), _como_arrays(meta, call_kw, llamada=True)
             instancia = meta.clase(**init_kw)
             if meta.salida is TipoDato.FIGURA:
-                return _ejecutar_figura(meta, instancia, entradas, call_kw, nodo, estilo_nodo or estilo)
-            if meta.salida is TipoDato.TABLA and any(p.tipo is TipoDato.TABLA for p in meta.puertos):
-                return _ejecutar_tabla_a_tabla(meta, instancia, entradas, call_kw, nodo)
-            return _ejecutar_volumen(meta, instancia, entradas, call_kw, nodo, canal, aplicacion)
+                r = _ejecutar_figura(meta, instancia, entradas, call_kw, nodo, estilo_nodo or estilo)
+            elif _es_directo(meta):
+                r = _ejecutar_directo(meta, instancia, entradas, call_kw, nodo)
+            elif meta.salida is TipoDato.MULTIESCALA:
+                r = _ejecutar_descomposicion(meta, instancia, entradas, call_kw, nodo, canal)
+            else:
+                r = _ejecutar_volumen(meta, instancia, entradas, call_kw, nodo, canal, aplicacion)
+            return _con_avisos(r, avisos)
         except Exception as e:  # frontera: ninguna excepción sale del nodo
             return _err(f"{type(e).__name__}: {e}", e)
 
@@ -192,12 +242,47 @@ def _ejecutar_figura(meta, instancia, entradas, call_kw, nodo, estilo_ref) -> Re
     return Ok(fig, (LogEvento(etapa=meta.clave, mensaje=f"nodo '{nodo}' OK (figura, estilo '{est.nombre}')"),))
 
 
-def _ejecutar_tabla_a_tabla(meta, instancia, entradas, call_kw, nodo) -> Resultado:
+def _es_directo(meta: MetadatosMetodo) -> bool:
+    """¿Todos sus puertos son datos que NO son un volumen de imagen (TABLA o MULTIESCALA)? Entonces se llama una sola vez."""
+    return bool(meta.puertos) and all(p.tipo in (TipoDato.TABLA, TipoDato.MULTIESCALA) for p in meta.puertos)
+
+
+def _ejecutar_directo(meta, instancia, entradas, call_kw, nodo) -> Resultado:
+    """
+    Camino de los métodos cuyas entradas son TABLAS o DESCOMPOSICIONES MULTIESCALA (no hay canales ni cortes que
+    recorrer): se llama una vez con los datos y se verifica que la salida sea del tipo que el método declaró.
+        TABLA → TABLA (estadística) · MULTIESCALA → MULTIESCALA (filtrar/realzar/fusionar) ·
+        MULTIESCALA → TABLA (estadísticos por escala) · MULTIESCALA → IMAGEN (reconstruir)
+    """
+    from bioimagelab.nucleo.Multiescala import ResultadoMultiescala
     kwargs = {p.nombre: entradas[p.nombre] for p in meta.puertos if p.nombre in entradas}
     res = instancia(**kwargs, **call_kw)
-    if not isinstance(res, pd.DataFrame) or res.empty:
-        raise TypeError(f"'{meta.clave}' debía devolver un DataFrame no vacío, devolvió {type(res).__name__}")
-    return Ok(res)
+    esperado = {TipoDato.TABLA: pd.DataFrame, TipoDato.MULTIESCALA: ResultadoMultiescala,
+                TipoDato.IMAGEN: BioImagenData}.get(meta.salida)
+    if esperado is not None and not isinstance(res, esperado):
+        raise TypeError(f"'{meta.clave}' debía devolver {esperado.__name__}, devolvió {type(res).__name__}")
+    if isinstance(res, pd.DataFrame) and res.empty:
+        raise ValueError(f"'{meta.clave}' devolvió una tabla vacía")
+    return Ok(res, (LogEvento(etapa=meta.clave, mensaje=f"nodo '{nodo}' OK ({meta.salida.value})"),))
+
+
+def _ejecutar_descomposicion(meta, instancia, entradas, call_kw, nodo, canal) -> Resultado:
+    """
+    Camino de las DESCOMPOSICIONES multiescala (IMAGEN → MULTIESCALA): para cada canal pedido se llama al método con el
+    volumen [T,Z,Y,X] y se apilan los resultados en un único ResultadoMultiescala [T,Z,C,h,w] (ver nucleo/Multiescala.py).
+    """
+    from bioimagelab.nucleo.Multiescala import ResultadoMultiescala
+    puerto = next(p.nombre for p in meta.puertos if p.tipo is TipoDato.IMAGEN)
+    principal: BioImagenData = entradas[puerto]
+    cs = _canales_objetivo(canal, principal)
+    partes = []
+    for c in cs:
+        parte = instancia(principal.volumen(c), **call_kw)
+        if not isinstance(parte, ResultadoMultiescala):
+            raise TypeError(f"'{meta.clave}' debía devolver un ResultadoMultiescala, devolvió {type(parte).__name__}")
+        partes.append(parte)
+    ms = ResultadoMultiescala.apilar_canales(partes, principal, cs)
+    return Ok(ms, (LogEvento(etapa=meta.clave, mensaje=f"nodo '{nodo}' OK (descomposición: {ms.describir()})"),))
 
 
 def _canales_objetivo(canal: Canal, img: BioImagenData) -> List[int]:
@@ -231,7 +316,7 @@ def _ejecutar_volumen(meta, instancia, entradas, call_kw, nodo, canal, aplicacio
         raise ValueError(f"'{meta.clave}' no recibió ninguna imagen: ningún nodo anterior alimenta sus puertos {[p.nombre for p in meta.puertos]}")
     # `canal` se interpreta sobre la IMAGEN (no sobre la máscara, que suele tener un solo canal)
     principal: BioImagenData = entradas[next((p for p in presentes if p.tipo is TipoDato.IMAGEN), presentes[0]).nombre]
-    estrategia = Aplicacion.desde_texto(aplicacion)
+    estrategia = Aplicacion.desde_texto(aplicacion or meta.aplicacion_por_defecto)
     avisos: List[str] = []
     cs = _canales_objetivo(canal, principal)
 

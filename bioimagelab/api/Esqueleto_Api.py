@@ -29,7 +29,8 @@ def metodo_a_dict(m: MetadatosMetodo) -> dict:
             "ejecutable": m.ejecutable, "motivo": m.motivo_no_ejecutable,
             "puertos": [{"nombre": p.nombre, "tipo": p.tipo.value, "requerido": p.requerido} for p in m.puertos],
             "parametros": [{"nombre": p.nombre, "requerido": p.requerido,
-                            "default": None if p.requerido else repr(p.default)}
+                            "default": None if p.requerido else repr(p.default),
+                            "valor_provisorio": repr(m.defaults_provisorios[p.nombre]) if p.nombre in m.defaults_provisorios else None}
                            for p in (*m.parametros, *m.opciones_llamada)]}
 
 

@@ -62,3 +62,12 @@ El estilo se inyecta (parámetro `estetica`) y rige solo durante la creación de
 `servicio/Control_Calidad.py` toma las cajas Either de una ejecución y arma, con `analizador/exportacion/bioimagenes.py`,
 un panel por paso del `.yaml` (imagen + histograma + estadísticos) y `qc_pasos.tsv`, que **demuestra con números** si cada
 paso modificó la imagen (`valores_modificados`, `cambio_estructural`). Se activa con `qc:` en el YAML o `--qc` en el CLI.
+
+## Multiescala, correcciones y valores provisorios
+- **Multiescala** es una descomposición APARTE que alimenta a filtros, realzadores, transformadores y cuantificadores: un tipo de dato
+  (`MULTIESCALA`) con una clase que homologa wavelets, pirámides y espacio-escala, y un paso `reconstruir` que devuelve la imagen al pipeline.
+  Detalle en `docs/MULTIESCALA.md`.
+- **Correcciones** (`corrector/`, dominio `correccion`): iluminación, píxeles anómalos, rayado y registro de cuadros (rígido, afín, no rígido), todos
+  con funciones de transformación del proyecto para aplicar el resultado.
+- **Valores provisorios**: un método puede declarar un valor de reserva para un parámetro obligatorio; el pipeline corre y deja un aviso en el log.
+- El registro de métodos aprendió tres metadatos nuevos: `defaults_provisorios`, `aplicacion_por_defecto` y `entradas_distintas`.

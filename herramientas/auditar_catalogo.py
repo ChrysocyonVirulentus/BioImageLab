@@ -20,6 +20,10 @@ SUPLENTES = {"angulo": 15, "factor": 1.5}
 # Parámetros necesarios para que el método devuelva algo encadenable / para nombrar columnas de las tablas.
 PARAMS = {
     "transformacion/gabor": {"salida": "magnitud_max"},
+    "multiescala/wavelet": {"niveles": 2},
+    # registro y deriva alinean cuadros: la imagen sintética tiene T=1 y Z=3, así que se alinea a lo largo de z
+    **{f"correccion/{n}": {"eje": "z"} for n in ("rigida", "afin", "demons", "elastica", "b_splines")},
+    "cuantificacion/deriva": {"eje": "z"},          # la imagen sintética (48×48) admite 2 niveles con db4
     "graficos/histograma_intensidad": {"columna": "area"},
     "graficos/boxplot_canales": {"columnas": ["area", "media"]},
     "graficos/scatter_features": {"x": "area", "y": "media"},
@@ -39,20 +43,21 @@ def _datos_sinteticos():
     mask = crear_operador(R.metadatos("segmentacion", "otsu"), nodo="m", canal=0)({"img": u8}).value
     tabla = pd.DataFrame({"t": 0, "z": np.tile([0, 1, 2, 3], 10), "canal": ["C0", "C1"] * 20,
                           "area": rng.random(40) * 100, "media": rng.random(40) * 10})
-    return img, u8, mask, tabla
+    ms = crear_operador(R.metadatos("multiescala", "wavelet"), nodo="w", canal=0, params={"niveles": 2})({"img": img}).value
+    return img, u8, mask, tabla, ms
 
 
 def auditar():
     """Devuelve (ok, fallos, omitidos): listas de (clave, detalle)."""
     cargar_metodos()
-    img, u8, mask, tabla = _datos_sinteticos()
+    img, u8, mask, tabla, ms = _datos_sinteticos()
     ok, fallos, omitidos = [], [], []
     for m in R.todos():
         if not m.ejecutable:
             omitidos.append((m.clave, m.motivo_no_ejecutable)); continue
         if any(p.tipo is TipoDato.TABLA for p in m.puertos) and m.clave not in PARAMS:
             omitidos.append((m.clave, "entrada TABLA: requiere columnas específicas (no auditable con una tabla genérica)")); continue
-        req = [o.nombre for o in (*m.parametros, *m.opciones_llamada) if o.requerido and o.nombre not in SUPLENTES]
+        req = [o.nombre for o in (*m.parametros, *m.opciones_llamada) if o.requerido and o.nombre not in SUPLENTES and o.nombre not in m.defaults_provisorios]
         if req and m.clave not in PARAMS:
             omitidos.append((m.clave, f"parámetros obligatorios: {req}")); continue
         entradas = {}
@@ -61,6 +66,8 @@ def auditar():
                 entradas[p.nombre] = mask
             elif p.tipo is TipoDato.TABLA:
                 entradas[p.nombre] = tabla
+            elif p.tipo is TipoDato.MULTIESCALA:
+                entradas[p.nombre] = ms
             elif p.tipo is TipoDato.IMAGEN:      # también los opcionales: sin ninguna imagen no hay qué procesar
                 entradas[p.nombre] = u8 if (m.dominio == "segmentacion" or m.entrada_nativa) else img
         params = {k: v for k, v in SUPLENTES.items() if any(o.nombre == k for o in m.opciones_llamada)}

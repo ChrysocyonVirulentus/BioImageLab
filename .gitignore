@@ -41,6 +41,7 @@ htmlcov/
 .dmypy.json
 .pyre/
 .ruff_cache/
+salida/
 
 # =========================
 # LOGS

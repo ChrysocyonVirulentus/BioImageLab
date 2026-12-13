@@ -127,7 +127,7 @@ class Convolucionador:
         
         return resultado.astype(tipo_original)
 
-@registrar_en("realzado")
+@registrar_en("realzado", defaults_provisorios={'kernel': [[0, 0, 0], [0, 1, 0], [0, 0, 0]]})
 class KernelPersonalizado(Convolucionador):
     """
         Convolución con kernel arbitrario definido por el usuario.
@@ -173,6 +173,10 @@ class KernelPersonalizado(Convolucionador):
             - Kernels de detección de patrones celulares específicos
             - Corrección de shading iluminación mediante kernel de división
             - Simulación de aberraciones ópticas específicas
+
+        NOTA (pipelines): si no se indica, se usa el valor PROVISORIO kernel=identidad 3x3 (no modifica la imagen).
+        Es solo un valor de reserva para que el método corra en cualquier DAG; el log lo avisa.
+        Ajústelo según lo que necesite su imagen, bajo `params:` del paso.
     """
     nombre = "kernel_personalizado"
     
@@ -550,7 +554,7 @@ class PSFSimulacion(Convolucionador):
             **self.kwargs
         }
 
-@registrar_en("realzado")
+@registrar_en("realzado", defaults_provisorios={'kernel_x': [0, 1, 0]})
 class KernelSeparable(Convolucionador):
     """
         Optimización de convolución para kernels separables.
@@ -593,6 +597,10 @@ class KernelSeparable(Convolucionador):
             - Procesamiento de imágenes grandes (tiles) en tiempo real
             - Convoluciones iterativas (deconvolución, restauración)
             - Filtrado anisotrópico (diferente σ en x e y)
+
+        NOTA (pipelines): si no se indica, se usa el valor PROVISORIO kernel_x=[0, 1, 0] (identidad 1D: no modifica la imagen).
+        Es solo un valor de reserva para que el método corra en cualquier DAG; el log lo avisa.
+        Ajústelo según lo que necesite su imagen, bajo `params:` del paso.
     """
     nombre = "kernel_separable"
     
@@ -711,7 +719,7 @@ class KernelSeparable(Convolucionador):
         
         return kernel
 
-@registrar_en("realzado")
+@registrar_en("realzado", defaults_provisorios={'kernel': [[0, 0, 0], [0, 1, 0], [0, 0, 0]]})
 class ConvolucionFrecuencia(Convolucionador):
     """
         Implementación de convolución mediante Transformada Rápida de Fourier.
@@ -753,6 +761,10 @@ class ConvolucionFrecuencia(Convolucionador):
             - Deconvolución frecuencial (Wiener, Tikhonov)
             - Filtrado de imágenes muy grandes (tiling eficiente)
             - Convoluciones iterativas (métodos de optimización)
+
+        NOTA (pipelines): si no se indica, se usa el valor PROVISORIO kernel=identidad 3x3 (no modifica la imagen).
+        Es solo un valor de reserva para que el método corra en cualquier DAG; el log lo avisa.
+        Ajústelo según lo que necesite su imagen, bajo `params:` del paso.
     """
     nombre = "convolucion_frecuencia"
     
@@ -851,7 +863,7 @@ class ConvolucionFrecuencia(Convolucionador):
         
         return resultado
 
-@registrar_en("realzado")
+@registrar_en("realzado", defaults_provisorios={'kernel': [[0, 0, 0], [0, 1, 0], [0, 0, 0]]})
 class CorreccionBordes(Convolucionador):
     """
         Convolución con extrapolación avanzada de bordes.
@@ -892,6 +904,10 @@ class CorreccionBordes(Convolucionador):
             - Filtrado de imágenes de fase (requieren periodicidad)
             - Corrección de shading en bordes de imagen
             - Convolución con PSF sin pérdida de información en bordes
+
+        NOTA (pipelines): si no se indica, se usa el valor PROVISORIO kernel=identidad 3x3 (no modifica la imagen).
+        Es solo un valor de reserva para que el método corra en cualquier DAG; el log lo avisa.
+        Ajústelo según lo que necesite su imagen, bajo `params:` del paso.
     """
     nombre = "correccion_bordes"
     

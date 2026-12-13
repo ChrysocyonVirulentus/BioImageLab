@@ -32,6 +32,7 @@ from skimage import transform
 from skimage.transform import radon, iradon, hough_line, hough_circle
 import warnings
 from bioimagelab.nucleo.Registro_Metodos import registrar_en
+from bioimagelab.nucleo.Tipos_Dato import TipoDato
 
 
 class TransformadorProyectivo:
@@ -408,7 +409,7 @@ class TransformadaHilbert(TransformadorProyectivo):
         """Calcula frecuencia instantánea como derivada de fase."""
         return np.diff(fase, axis=self.eje, prepend=fase[:, :1] if self.eje == 1 else fase[:1, :])
 
-@registrar_en("transformacion")
+@registrar_en("transformacion", defaults_provisorios={'curvas': [[[0, 0], [10, 10]]]}, salida=TipoDato.TABLA)
 class IntegralDeLinea(TransformadorProyectivo):
     """
         Integración de intensidad a lo largo de líneas curvas o rectas.
@@ -430,6 +431,10 @@ class IntegralDeLinea(TransformadorProyectivo):
             - Perfiles de intensidad a lo largo de neuritas, medición de señal
             - en estructuras tubulares, análisis de kymographs,
             - integración de señal en ROI curvos
+
+        NOTA (pipelines): si no se indica, se usa el valor PROVISORIO curvas=[[[0, 0], [10, 10]]] (un segmento diagonal de ejemplo en la esquina superior izquierda).
+        Es solo un valor de reserva para que el método corra en cualquier DAG; el log lo avisa.
+        Ajústelo según lo que necesite su imagen, bajo `params:` del paso.
     """
     nombre = "integral_de_linea"
     

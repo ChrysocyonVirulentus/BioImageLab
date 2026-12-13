@@ -27,7 +27,7 @@ import importlib
 import inspect
 import pkgutil
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Mapping, Optional, Tuple
 
 from bioimagelab.nucleo.Tipos_Dato import TipoDato
 
@@ -40,6 +40,7 @@ _PUERTO_POR_NOMBRE: Dict[str, TipoDato] = {
     "mascara": TipoDato.MASCARA, "img_segmentada": TipoDato.MASCARA,
     "semillas": TipoDato.MASCARA, "marcadores": TipoDato.MASCARA, "marcadores_manual": TipoDato.MASCARA,
     "datos": TipoDato.TABLA,
+    "ms": TipoDato.MULTIESCALA, "ms_b": TipoDato.MULTIESCALA,     # descomposiciones multiescala (nucleo/Multiescala.py)
 }
 
 
@@ -82,6 +83,11 @@ class MetadatosMetodo:
     ejecutable: bool = True
     motivo_no_ejecutable: str = ""
     entrada_nativa: bool = False   # el método exige el dtype original (uint8/uint16): no castear a float64
+    # Valores PROVISORIOS de parámetros obligatorios: permiten ejecutar el método en cualquier DAG sin que el usuario
+    # los indique; usarlos genera un AVISO en el log (ver motor/Aplicador.py y motor/Validacion.py).
+    defaults_provisorios: Mapping[str, Any] = field(default_factory=dict)
+    aplicacion_por_defecto: Optional[str] = None   # estrategia si el YAML no indica `tipo_aplicacion` (p. ej. 'global' para métodos que necesitan el volumen)
+    entradas_distintas: bool = False   # sus puertos de imagen deben venir de nodos distintos (p. ej. fusión de dos imágenes)
 
     @property
     def clave(self) -> str:
@@ -90,7 +96,8 @@ class MetadatosMetodo:
 
 def _inferir(dominio: str, clase: type, puertos_forzados: Optional[Dict[str, TipoDato]],
              salida_forzada: Optional[TipoDato], entrada_nativa: bool = False,
-             no_ejecutable: str = "") -> MetadatosMetodo:
+             no_ejecutable: str = "", defaults_provisorios: Optional[Mapping[str, Any]] = None,
+             entradas_distintas: bool = False, aplicacion_por_defecto: Optional[str] = None) -> MetadatosMetodo:
     nombre = getattr(clase, "nombre", clase.__name__)
     doc = inspect.getdoc(clase) or ""
     resumen = next((l.strip() for l in doc.splitlines() if l.strip()), "(sin documentación)")
@@ -149,7 +156,7 @@ def _inferir(dominio: str, clase: type, puertos_forzados: Optional[Dict[str, Tip
     if not puertos:
         ejecutable, motivo = False, "no se pudo inferir ningún puerto de entrada"
     return MetadatosMetodo(dominio, nombre, clase, tuple(puertos), salida, tuple(params), tuple(opciones),
-                           resumen, doc, ejecutable, motivo, entrada_nativa)
+                           resumen, doc, ejecutable, motivo, entrada_nativa, dict(defaults_provisorios or {}), aplicacion_por_defecto, entradas_distintas)
 
 
 class ErrorRegistro(KeyError):
@@ -165,8 +172,10 @@ class RegistroMetodos:
 
     # --- alta ---------------------------------------------------------
     def registrar(self, dominio: str, clase: type, puertos=None, salida=None, entrada_nativa: bool = False,
-                  no_ejecutable: str = "") -> type:
-        meta = _inferir(dominio, clase, puertos, salida, entrada_nativa, no_ejecutable)
+                  no_ejecutable: str = "", defaults_provisorios=None, entradas_distintas: bool = False,
+                  aplicacion_por_defecto: Optional[str] = None) -> type:
+        meta = _inferir(dominio, clase, puertos, salida, entrada_nativa, no_ejecutable, defaults_provisorios, entradas_distintas,
+                        aplicacion_por_defecto)
         self._tabla.setdefault(dominio, {})[meta.nombre] = meta
         return clase
 
@@ -218,7 +227,9 @@ registro_metodos = RegistroMetodos()
 
 
 def registrar_en(dominio: str, *, puertos: Optional[Dict[str, TipoDato]] = None,
-                 salida: Optional[TipoDato] = None, entrada_nativa: bool = False, no_ejecutable: str = ""):
+                 salida: Optional[TipoDato] = None, entrada_nativa: bool = False, no_ejecutable: str = "",
+                 defaults_provisorios: Optional[Mapping[str, Any]] = None, entradas_distintas: bool = False,
+                 aplicacion_por_defecto: Optional[str] = None):
     """
     Decorador de clase. Uso idéntico al anterior:
 
@@ -227,10 +238,15 @@ def registrar_en(dominio: str, *, puertos: Optional[Dict[str, TipoDato]] = None,
 
     Los kwargs opcionales fuerzan lo que la inferencia no acierta; `entrada_nativa=True` marca los métodos
     que exigen uint8/uint16 (CLAHE, ecualización) para que el Aplicador no los castee a float64;
-    `no_ejecutable="motivo"` los deja en el catálogo pero fuera de los pipelines (el validador explica por qué).
+    `no_ejecutable="motivo"` los deja en el catálogo pero fuera de los pipelines (el validador explica por qué);
+    `defaults_provisorios={"sigma": 1.0}` da un valor de reserva a parámetros OBLIGATORIOS para que el método corra en
+    cualquier DAG (con un aviso en el log: el usuario debe ajustarlo); `entradas_distintas=True` exige que sus
+    puertos de imagen vengan de nodos distintos (fusiones); `aplicacion_por_defecto="global"` hace que el método reciba el
+    volumen [T,Z,Y,X] completo cuando el YAML no indica `tipo_aplicacion` (correcciones que necesitan contexto entre cortes).
     """
     def _dec(clase: type) -> type:
-        return registro_metodos.registrar(dominio, clase, puertos, salida, entrada_nativa, no_ejecutable)
+        return registro_metodos.registrar(dominio, clase, puertos, salida, entrada_nativa, no_ejecutable,
+                                          defaults_provisorios, entradas_distintas, aplicacion_por_defecto)
     return _dec
 
 

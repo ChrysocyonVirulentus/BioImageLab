@@ -40,3 +40,10 @@ Un paso puede fijar a mano de dónde sale un puerto: `entradas: {img: post_norm}
   corrección (dividir/restar) vive en `sombreado.py`. Si el método necesita un array por constructor no se puede pedir por YAML:
   ofrecé una variante con parámetros escalares (como `SombreadoPolinomial`).
 - Antes de subir: `pytest` y `python herramientas/auditar_catalogo.py` (debe decir "fallan: 0").
+- **Parámetro obligatorio con valor de reserva**: `@registrar_en("filtracion", defaults_provisorios={"sigma": 1.0})`. Elegí un valor neutro (que no rompa ni
+  destruya datos); el motor avisa en el log cada vez que se usa. Anotá `np.ndarray` en los parámetros tipo array para que el YAML pueda darlos como listas.
+- **Método que necesita el volumen**: `aplicacion_por_defecto="global"` (recibe `[T,Z,Y,X]`; ej.: registro, hot_pixels temporal, mediana de stack).
+- **Método que combina dos imágenes**: dos puertos de imagen + `entradas_distintas=True` (el validador exige que vengan de nodos distintos).
+- **Multiescala**: una descomposición nueva es una clase `Descomponedor` + un reconstructor registrado (`docs/MULTIESCALA.md`); las operaciones reciben y devuelven
+  `ResultadoMultiescala` (puerto `ms`).
+- **Registro/deformación**: heredá de `RegistradorDeStack` (`estimar` + `aplicar`) y aplicá con `TransformacionAfin`/`Deformar`.

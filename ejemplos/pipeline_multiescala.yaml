@@ -1,0 +1,24 @@
+# Multiescala como pasos del DAG:
+#   descomposición (imagen → ResultadoMultiescala) → operaciones sobre los coeficientes → reconstruir (vuelve la imagen)
+# Escala 1 = la más fina (ruido); N = la más gruesa. Las TABLAS de estadísticos se persisten como cualquier otra.
+nombre_pipeline: multiescala_denoising
+modo: estricto
+estilo: iwanttopublish
+qc: {activar: true, canal: 3}
+etapas:
+  - multiescala:
+      - {metodo: wavelet, canal: 3, params: {wavelet: db4, niveles: 3}}
+  - cuantificacion:
+      - {metodo: estadisticos_multiescala, nombre: energia_antes}          # energía por escala ANTES de filtrar
+  - filtracion:
+      - {metodo: denoising_multiescala, params: {modo_umbral: soft, escalas: [1, 3]}}
+  - realzado:
+      - {metodo: realce_multiescala, params: {ganancia: 10, escalas: [1, 3]}}
+  - cuantificacion:
+      - {metodo: estadisticos_multiescala, nombre: energia_despues}
+      - {metodo: textura_multiescala}
+  - multiescala:
+      - {metodo: reconstruir}                                               # la imagen vuelve al pipeline
+  - segmentacion:
+      - {metodo: to_uint8, dominio: normalizacion, canal: C3, tipo_aplicacion: global}
+      - {metodo: otsu, canal: C3}

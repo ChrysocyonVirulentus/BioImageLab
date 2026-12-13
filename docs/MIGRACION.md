@@ -59,7 +59,7 @@ un bloque del YAML. Si preferís otra organización es un `git mv` y no cambia e
 | `transformacion/transformada_abel` | método por defecto inexistente para la directa; recorte de 1 columna; `center`→`origin` | `hansenlaw` en directa, relleno al shape de entrada, compatible con ambas versiones de PyAbel |
 | `transformacion/distancia_geodesica` | semillas float usadas como índice | `semillas > 0` |
 | `correccion/rollingBall` | `_chequear_radio` sin `self` | corregido (y registrado en `correccion`) |
-| `filtracion/wavelet`, `transformacion/wavelet` | devuelven coeficientes de distinto tamaño | marcados **no ejecutables** con motivo (hace falta decidir: tipo COLECCION, modo reconstrucción o tabla de energías) |
+| `filtracion/wavelet`, `transformacion/wavelet`, `filtracion/piramide_laplaciana` | devolvían coeficientes de distinto tamaño (no encajaban en el DAG) | **ya no se registran**: sus clases son los *motores* de la nueva arquitectura multiescala (ver abajo y `docs/MULTIESCALA.md`) |
 | `transformacion/deformar` | necesita campos de desplazamiento (arrays) | marcado no ejecutable con motivo |
 
 Nota de dependencias: tu `requirements.txt` lista `abel==0.0.6`; el paquete de PyPI que el código importa como `abel` es **PyAbel**.
@@ -71,8 +71,45 @@ Nota de dependencias: tu `requirements.txt` lista `abel==0.0.6`; el paquete de P
 - Sistema de estilos (`estetica/`, `docs/ESTILOS.md`), dominio `graficos` (18 plots), `bioimagen graficar` y `bioimagen estilos`.
 - `Control_Calidad.py` + `bioimagenes.py` conectado al estilo; `qc:` en el YAML y `--qc` en el CLI.
 
+## Valores provisorios para parámetros obligatorios
+Los métodos que exigían un parámetro (`gaussiano/sigma`, `filtrado_notch/puntos_ruido`, `convolucion_frecuencia`, `correccion_bordes` y
+`kernel_personalizado` con `kernel`, `kernel_separable/kernel_x`, `integral_de_linea/curvas`, `transformacion_afin/matriz`) ahora corren en cualquier DAG:
+`@registrar_en(..., defaults_provisorios={...})` declara un valor de reserva **junto a la clase** (la firma de Python sigue exigiendo el parámetro).
+Usarlo genera un **aviso** al compilar (modo estricto lo permite) y otro en el `log.txt` de cada nodo, y `bioimagen ayuda` lo muestra. Elegí valores neutros:
+sigma=1.0, kernels = identidad (no modifican la imagen), notch en (20, 30) (el ejemplo del docstring), una curva diagonal corta. Cada docstring lleva una
+NOTA que indica ajustarlo. Además, los kernels, puntos y curvas ahora se pueden **escribir en el YAML** (las listas se convierten a arrays según la anotación).
+`integral_de_linea` devuelve una TABLA (una fila por curva).
+
+## Multiescala: nueva arquitectura (ver `docs/MULTIESCALA.md`)
+- Nueva clase **`ResultadoMultiescala`** (`nucleo/Multiescala.py`) y nuevo tipo de dato **`TipoDato.MULTIESCALA`**: homologan wavelet, pirámide laplaciana y
+  espacio-escala (DoG). Escala 1 = la más fina; arrays `[T,Z,C,h,w]`; reconstrucción exacta (error ~1e-12) para las tres familias.
+- Nueva sección **`multiescala/`** con las descomposiciones (`wavelet`, `piramide_laplaciana`, `espacio_escala`) y `reconstruir`. Los motores son tus clases
+  `WaveletTransform`, `PiramideLaplaciana` y `Gaussiano` (sin cambios de lógica; ya no están registradas como métodos).
+- Cada sección que usa multiescala opera sobre el resultado: `filtracion/{denoising_multiescala, aislar_escalas}`, `realzado/realce_multiescala`,
+  `transformacion/{fusion_multiescala, compresion_multiescala}`, `cuantificacion/{estadisticos_multiescala, textura_multiescala}`.
+- **Rompe** los YAML que usaban `filtracion/piramide_laplaciana` (devolvía solo el primer nivel con un aviso): ahora es `multiescala/piramide_laplaciana` + `reconstruir`.
+  `filtracion/wavelet` y `transformacion/wavelet` nunca corrieron en un pipeline.
+- Motor: nuevo camino "directo" para métodos cuyas entradas son TABLA o MULTIESCALA, y camino de descomposición; el validador avisa si una descomposición no se reconstruye ni se mide.
+
+## Correctores implementados (`corrector/`)
+| método | qué hace | notas |
+|---|---|---|
+| `hot_pixels`, `dead_pixels` | reemplazan píxeles anómalos por la mediana local; modo `temporal` (solo defectos estables), `mapa_defectos`, `valor_muerto` | rechazan (error) si detectan > `max_fraccion` (1 %) para no borrar señal |
+| `striping` | rayas horizontales/verticales: perfil por línea − su suavizado (`sigma`), aditivo o multiplicativo | las rayas más anchas que `sigma` no se distinguen de la iluminación |
+| `rigida` | traslación (correlación cruzada subpíxel refinada) + rotación opcional (espectros en polares) | rotación fuera de `rotacion_maxima` ⇒ **error**, no corrección silenciosa |
+| `afin` | ECC (`cv2.findTransformECC`): traslación, euclidiana o afín completa | no convergencia ⇒ error con sugerencias |
+| `demons`, `elastica`, `b_splines` | registro no rígido: demonios fluido / demonios elástico / FFD con B-splines cúbicas | **no son inocuos**: verificar con `--qc`; reducen >90 % del error en deformaciones suaves sintéticas |
+
+Todos alinean cuadros del volumen `[T,Z,Y,X]` de un canal (`eje: t|z`, `referencia: primero|media|mediana|anterior`) y llevan `tipo_aplicacion: global` por defecto
+(nuevo `aplicacion_por_defecto` del registro). Aplican el resultado con **funciones de transformación**: `TransformacionAfin` y `Traslacion` (nuevas en
+`transformador/geometricos`) y `Deformar` (modo `grid`). Nuevo cuantificador `cuantificacion/deriva` mide el desplazamiento por cuadro: sirve para decidir si registrar
+y para comprobar que la deriva posterior es ~0 (hay un test que encadena `deriva → rigida → deriva`).
+Hallazgo: `phase_cross_correlation` de skimage con su normalización por defecto devolvía 0 en texturas suaves; se usa correlación cruzada con ventana de Hann y refinamiento.
+
 ## Pendiente / límites conocidos
 - **modelado** (14 clases): listadas, no ejecutables en pipelines hasta tener adaptador a la API fit/predict.
+- **Alinear canales entre sí** (diferencias cromáticas, mencionado en `afin`): el motor procesa un canal por paso; haría falta un método que reciba dos canales a la vez.
+- **Multiescala**: faltan SWT (wavelet estacionaria), curvelets/shearlets y gráficos de descomposiciones.
 - **Gráficos de imagen** (`mip_proyeccion`, `stack_viewer`...) funcionan dentro del DAG; `overlay_mascara` necesita un puerto de máscara.
 - **`.svs`**: lee un nivel reducido de la pirámide (≤4096 px por lado, RGB). Probado solo con una pirámide TIFF sintética.
 - `.ics/.ids`: lector nativo probado con tus archivos; otros bioformatos vía `bioio` (no probado aquí, requiere Java).

@@ -23,8 +23,6 @@ bioimagen graficar salida/p/img/cuantificacion_area.tsv --tipo histograma_intens
     --estilo luxury_minimal_neon --fuente "Georgia" --tamano-titulo 18 --tamano-subtitulo 12 --tamano-ejes 11 \
     --paleta "#00D4FF,#A855F7,#FF3DAF" --formato png,svg,jpg --dpi 300 --salida figuras/
 bioimagen ejecutar p.yaml --imagen x.ids --qc --estilo matrix --formato-figura png,svg --dpi 200
-
-bioimagen ejecutar "ejemplos/pipeline_basico.yaml" --imagen "ejemplos/lgg1-daf-2 lgg1A+lgg2 D - 1.ids" --qc --estilo iwanttopublish --formato-figura png,svg --dpi 200
 ```
 ```yaml
 # en el YAML del pipeline

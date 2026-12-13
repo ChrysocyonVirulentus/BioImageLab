@@ -108,7 +108,8 @@ class Fourier(TransformadorEspectral):
         
         return espectro * mascara
 
-@registrar_en("transformacion", no_ejecutable="devuelve una descomposición multiescala (coeficientes de distinto tamaño): falta un tipo COLECCION o un modo de reconstrucción")
+# (Ya no se registra como método: es el MOTOR de la descomposición `multiescala/wavelet`,
+# que homologa su salida en un ResultadoMultiescala. Ver metodos/multiescala/Descomposiciones.py.)
 class Wavelet(TransformadorEspectral):
     """
         Transformada Wavelet 2D para análisis multiescala tiempo-frecuencia.

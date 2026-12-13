@@ -84,8 +84,13 @@ def validar(grafo: GrafoPipeline, registro: RegistroMetodos) -> List[Diagnostico
                                      "los params deben existir en __init__ o __call__", meta.clave))
         for nombre, p in validos.items():
             if p.requerido and nombre not in n.params:
-                d.append(Diagnostico(E, id_, f"falta el parámetro obligatorio '{nombre}' de '{meta.clave}'",
-                                     "todo parámetro sin valor por defecto debe indicarse en params:", meta.clave))
+                if nombre in meta.defaults_provisorios:         # corre con un valor provisorio + aviso
+                    d.append(Diagnostico(W, id_, f"'{meta.clave}': no se indicó '{nombre}' y se usará el valor PROVISORIO "
+                                                 f"{meta.defaults_provisorios[nombre]!r}. Ajústelo en params: según su imagen.",
+                                         "parámetro obligatorio sin valor: se aplica un valor provisorio", meta.clave))
+                else:
+                    d.append(Diagnostico(E, id_, f"falta el parámetro obligatorio '{nombre}' de '{meta.clave}'",
+                                         "todo parámetro sin valor por defecto debe indicarse en params:", meta.clave))
         # --- aplicación ---
         if n.aplicacion is not None:
             try:
@@ -110,6 +115,15 @@ def validar(grafo: GrafoPipeline, registro: RegistroMetodos) -> List[Diagnostico
                                              f"entrega {origen.salida.value.upper()}",
                                      f"puerto '{p.nombre}' requiere {p.tipo.value.upper()}, recibió {origen.salida.value.upper()}",
                                      meta.clave))
+        if meta.entradas_distintas:
+            por_origen: Dict[str, List[str]] = {}
+            for puerto_, ar in entradas.items():
+                por_origen.setdefault(ar.origen, []).append(puerto_)
+            for origen_, puertos_ in por_origen.items():
+                if len(puertos_) > 1:
+                    d.append(Diagnostico(E, id_, f"los puertos {puertos_} de '{meta.clave}' vienen del mismo nodo '{origen_}': "
+                                                 f"el método combina dos imágenes distintas. Indique la segunda con `entradas: {{{puertos_[-1]}: <anchor>}}`",
+                                         "las entradas de imagen deben provenir de nodos distintos", meta.clave))
         extra = set(entradas) - {p.nombre for p in meta.puertos}
         for e_ in sorted(extra):
             d.append(Diagnostico(E, id_, f"'{meta.clave}' no tiene un puerto '{e_}' (puertos: {[p.nombre for p in meta.puertos]})",
@@ -120,6 +134,10 @@ def validar(grafo: GrafoPipeline, registro: RegistroMetodos) -> List[Diagnostico
     finales = [n for n in grafo.nodos if n not in consumidos]
     for n in finales:
         nodo = grafo.nodos[n]
+        if nodo.tipo is TipoNodo.METODO and nodo.salida is TipoDato.MULTIESCALA:
+            d.append(Diagnostico(W, n, f"'{n}' produce una descomposición multiescala que nadie reconstruye ni mide: su "
+                                       f"resultado NO vuelve al pipeline. Agregue un paso `reconstruir` (o uno de estadísticos)",
+                                 "toda descomposición multiescala debe terminar en `reconstruir` o en una TABLA", nodo.clave_metodo))
         if nodo.tipo is TipoNodo.METODO and nodo.salida in (TipoDato.MASCARA,) and len(finales) > 1:
             d.append(Diagnostico(W, n, f"'{n}' produce una MASCARA que nadie consume (rama sin salida)",
                                  "toda rama debería terminar en una TABLA o FIGURA", nodo.clave_metodo))

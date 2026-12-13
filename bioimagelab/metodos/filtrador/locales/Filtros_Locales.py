@@ -62,7 +62,7 @@ class FiltroLocal:
         if img.ndim != 2:
             raise ValueError(f"La imagen debe ser 2D, tiene {img.ndim} dimensiones")
 
-@registrar_en("filtracion")
+@registrar_en("filtracion", defaults_provisorios={'sigma': 1.0})
 class Gaussiano(FiltroLocal):
     """
     Filtro gaussiano para suavizado espacial general.
@@ -82,6 +82,10 @@ class Gaussiano(FiltroLocal):
         - Preprocesamiento antes de segmentación
         - Reducción de ruido en imágenes de microscopía
         - Suavizado de mapas de intensidad
+
+        NOTA (pipelines): si no se indica, se usa el valor PROVISORIO sigma=1.0 (suavizado leve).
+        Es solo un valor de reserva para que el método corra en cualquier DAG; el log lo avisa.
+        Ajústelo según lo que necesite su imagen, bajo `params:` del paso.
     """
     nombre = "gaussiano"
     

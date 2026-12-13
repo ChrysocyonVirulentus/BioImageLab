@@ -1,6 +1,0 @@
-orden	nodo	metodo	rol	canal_mostrado	valores_modificados	cambio_estructural	cambio_la_imagen	min	max	media	desvio	dtype	shape
-0	entrada	entrada	imagen	C3	False	0.0	False	27.0	4093.0	124.95279026031494	109.21584543003816	uint16	1x1x4x1024x1024
-1	normalizacion_max_norm	normalizacion/max_norm	imagen	C3	True	1.566288306757814e-18	False	0.006596628389934034	1.0	0.03052841198639505	0.02668356839238655	float64	1x1x4x1024x1024
-2	filtracion_fft_pasabajo	filtracion/fft_pasabajo	imagen	C3	True	0.1875650298984109	True	0.010827159827859954	0.10391839943759276	0.030528411986395047	0.015849660427619615	float64	1x1x4x1024x1024
-3	normalizacion_to_uint8	normalizacion/to_uint8	imagen	C3	True	0.001907652974704747	True	0.0	255.0	5.65667724609375	6.8498161157996345	uint8	1x1x1x1024x1024
-4	segmentacion_otsu	segmentacion/otsu	mascara	C3	True	0.0530288832796306	True	0.0	255.0	9.916191101074219	49.298051531687356	uint16	1x1x1x1024x1024

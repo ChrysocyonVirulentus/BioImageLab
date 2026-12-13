@@ -29,6 +29,7 @@ class TipoDato(Enum):
     IMAGEN     = "imagen"      # BioImagenData, rol IMAGEN  (np.ndarray 5D [T,Z,C,Y,X])
     MASCARA    = "mascara"     # BioImagenData, rol MASCARA (0 = fondo, !=0 = objeto)
     TABLA      = "tabla"       # pd.DataFrame — el producto más importante: se persiste en csv/tsv
+    MULTIESCALA = "multiescala"    # ResultadoMultiescala: aproximación + detalles por escala (wavelet, pirámides…)
     FIGURA     = "figura"      # matplotlib Figure — se guarda a 300 dpi en png/svg
     ARCHIVO    = "archivo"     # Path de un archivo escrito (sumidero)
     CUALQUIERA = "cualquiera"  # comodín para sumideros genéricos

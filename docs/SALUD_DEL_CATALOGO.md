@@ -1,6 +1,6 @@
 # Salud del catálogo (auditoría automática)
 
-Total: 177 métodos · ejecutan OK: **139** · fallan: **0** · omitidos: 38
+Total: 196 métodos · ejecutan OK: **167** · fallan: **0** · omitidos: 29
 
 ## Fallan con parámetros por defecto sobre datos sintéticos
 
@@ -13,9 +13,6 @@ Ninguno.
 | `cuantificacion/correlaciones` | entrada TABLA: requiere columnas específicas (no auditable con una tabla genérica) |
 | `cuantificacion/distribuciones` | entrada TABLA: requiere columnas específicas (no auditable con una tabla genérica) |
 | `cuantificacion/estadisticos_descriptivos` | entrada TABLA: requiere columnas específicas (no auditable con una tabla genérica) |
-| `filtracion/filtrado_notch` | parámetros obligatorios: ['puntos_ruido'] |
-| `filtracion/gaussiano` | parámetros obligatorios: ['sigma'] |
-| `filtracion/wavelet` | devuelve una descomposición multiescala (coeficientes de distinto tamaño): falta un tipo COLECCION o un modo de reconstrucción |
 | `graficos/biplot_pca` | entrada TABLA: requiere columnas específicas (no auditable con una tabla genérica) |
 | `graficos/cluster_map` | entrada TABLA: requiere columnas específicas (no auditable con una tabla genérica) |
 | `graficos/curva_roc` | entrada TABLA: requiere columnas específicas (no auditable con una tabla genérica) |
@@ -38,16 +35,10 @@ Ninguno.
 | `modelado/tsne` | no se pudo inferir ningún puerto de entrada |
 | `modelado/umap` | no se pudo inferir ningún puerto de entrada |
 | `modelado/validador_cruzado` | no se pudo inferir ningún puerto de entrada |
-| `realzado/convolucion_frecuencia` | parámetros obligatorios: ['kernel'] |
-| `realzado/correccion_bordes` | parámetros obligatorios: ['kernel'] |
-| `realzado/kernel_personalizado` | parámetros obligatorios: ['kernel'] |
-| `realzado/kernel_separable` | parámetros obligatorios: ['kernel_x'] |
 | `realzado/richardson_lucy` | requiere entradas tipo array sin origen en el DAG todavía: ['psf'] |
 | `realzado/tikhonov` | requiere entradas tipo array sin origen en el DAG todavía: ['psf'] |
 | `realzado/wiener` | requiere entradas tipo array sin origen en el DAG todavía: ['psf'] |
 | `transformacion/deformar` | requiere campos de desplazamiento o puntos de control (arrays) sin origen en el DAG todavía |
-| `transformacion/integral_de_linea` | parámetros obligatorios: ['curvas'] |
-| `transformacion/wavelet` | devuelve una descomposición multiescala (coeficientes de distinto tamaño): falta un tipo COLECCION o un modo de reconstrucción |
 
 ## Módulos que no se pudieron importar
 

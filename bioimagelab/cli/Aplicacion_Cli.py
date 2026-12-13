@@ -55,7 +55,11 @@ def formatear_ayuda(m: MetadatosMetodo) -> str:
     ps = [*m.parametros, *m.opciones_llamada]
     L.append("  Parámetros (bajo `params:`):")
     for p in ps:
-        L.append(f"    - {p.nombre}" + ("  (obligatorio)" if p.requerido else f" = {p.default!r}"))
+        if p.requerido and p.nombre in m.defaults_provisorios:
+            L.append(f"    - {p.nombre}  (obligatorio; si no se indica en un pipeline se usa el valor provisorio "
+                     f"{m.defaults_provisorios[p.nombre]!r} y se avisa en el log: ajústelo según su imagen)")
+        else:
+            L.append(f"    - {p.nombre}" + ("  (obligatorio)" if p.requerido else f" = {p.default!r}"))
     if not ps:
         L.append("    —")
     if not m.ejecutable:
