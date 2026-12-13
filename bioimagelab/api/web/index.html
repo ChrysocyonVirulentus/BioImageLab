@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BioImageLab</title>
+<style>
+  :root { --borde: #d0d4da; --texto: #1f2328; --suave: #656d76; --acento: #2f6f4f; --error: #b42318; --fondo: #f6f7f9; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, sans-serif; color: var(--texto); background: var(--fondo); }
+  header { padding: 14px 24px; background: #fff; border-bottom: 1px solid var(--borde); }
+  header h1 { margin: 0; font-size: 20px; }
+  header p { margin: 2px 0 0; color: var(--suave); font-size: 14px; }
+  main { display: grid; grid-template-columns: minmax(320px, 440px) 1fr; gap: 20px; padding: 20px 24px; }
+  section { background: #fff; border: 1px solid var(--borde); border-radius: 8px; padding: 16px; }
+  h2 { font-size: 16px; margin: 0 0 12px; }
+  label { display: block; font-size: 13px; color: var(--suave); margin: 12px 0 4px; }
+  select, input[type=file], textarea { width: 100%; font: inherit; }
+  textarea { height: 300px; font-family: ui-monospace, monospace; font-size: 12px; padding: 8px;
+             border: 1px solid var(--borde); border-radius: 6px; resize: vertical; }
+  .botones { display: flex; gap: 8px; margin-top: 14px; }
+  button { font: inherit; padding: 8px 14px; border-radius: 6px; border: 1px solid var(--borde); background: #fff; cursor: pointer; }
+  button.principal { background: var(--acento); border-color: var(--acento); color: #fff; }
+  button:disabled { opacity: .5; cursor: wait; }
+  .mensaje { margin-top: 12px; font-size: 14px; white-space: pre-wrap; }
+  .ok { color: var(--acento); } .mal { color: var(--error); }
+  .vacio { color: var(--suave); font-size: 14px; }
+  .figuras { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+  .figuras figure { margin: 0; border: 1px solid var(--borde); border-radius: 6px; padding: 8px; }
+  .figuras img { width: 100%; display: block; }
+  .figuras figcaption { font-size: 12px; color: var(--suave); margin-top: 4px; }
+  table { border-collapse: collapse; font-size: 13px; margin: 6px 0 16px; }
+  th, td { border: 1px solid var(--borde); padding: 4px 8px; text-align: right; }
+  th { background: var(--fondo); }
+  h3 { font-size: 14px; margin: 16px 0 4px; }
+  a { color: var(--acento); }
+  details { margin-top: 14px; border: 1px solid var(--borde); border-radius: 6px; padding: 10px 12px; }
+  summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+  input[type=text] { width: 100%; font: inherit; padding: 6px 8px; border: 1px solid var(--borde); border-radius: 6px; }
+  .ficha { background: var(--fondo); border-radius: 6px; padding: 10px; margin-top: 10px; font-size: 13px; }
+  .ficha .campo { display: grid; grid-template-columns: 120px 1fr; gap: 8px; align-items: center; margin-top: 6px; }
+  .ficha .campo label { margin: 0; }
+  #pasos { padding-left: 20px; margin: 10px 0 0; font-size: 13px; }
+  #pasos li { margin: 4px 0; }
+  #pasos li button { padding: 2px 8px; margin-left: 4px; font-size: 12px; }
+  .codigo { font-family: ui-monospace, monospace; }
+  .imagen-res { border: 1px solid var(--borde); border-radius: 6px; padding: 8px 12px; margin: 10px 0; }
+  .imagen-res summary { font-weight: 500; }
+  #historial { list-style: none; padding: 0; margin: 0; font-size: 13px; }
+  #historial li { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--borde); }
+  #historial li span { flex: 1; }
+  #historial li button { padding: 4px 10px; font-size: 12px; }
+  .aviso { background: #fff4e5; border: 1px solid #f0c27b; color: #7a4a00; border-radius: 6px; padding: 8px 10px; font-size: 13px; }
+  .tecnico { color: var(--suave); font-size: 12px; margin: 2px 0 6px; }
+  .confirmar { align-items: center; gap: 6px; flex: 0 0 auto !important; color: var(--error); font-size: 12px; }
+  .confirmar span { flex: 0 0 auto !important; }
+  button.peligro { background: var(--error); border-color: var(--error); color: #fff; }
+  @media (max-width: 800px) { main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>BioImageLab</h1>
+  <p>Elegí un pipeline, subí una imagen y ejecutalo.</p>
+</header>
+
+<main>
+  <section>
+    <h2>1. Pipeline e imagen</h2>
+
+    <label for="ejemplo">Pipeline de ejemplo</label>
+    <select id="ejemplo"><option value="">Cargando…</option></select>
+
+    <details id="armador">
+      <summary>Armar mi propio pipeline paso a paso</summary>
+
+      <label for="nombre-pipeline">Nombre del pipeline</label>
+      <input id="nombre-pipeline" type="text" value="mi_pipeline">
+
+      <label for="buscar">Buscar método (escribí parte del nombre)</label>
+      <input id="buscar" type="text" list="lista-metodos" placeholder="otsu, max_norm, area…" autocomplete="off">
+      <datalist id="lista-metodos"></datalist>
+
+      <div id="ficha"></div>
+
+      <ol id="pasos"></ol>
+      <p id="sin-pasos" class="vacio">Todavía no agregaste pasos. Elegí un método y apretá "Agregar paso".</p>
+    </details>
+
+    <label for="yaml">YAML (lo podés editar)</label>
+    <textarea id="yaml" spellcheck="false"></textarea>
+    <div class="botones">
+      <button id="bajar-yaml">Bajar YAML</button>
+      <button id="subir-yaml">Subir YAML</button>
+      <input id="archivo-yaml" type="file" accept=".yaml,.yml" style="display:none">
+    </div>
+
+    <label for="archivos">Imágenes (podés elegir varias): .tif, .png, .jpg, .ics + .ids, .czi, .lif, .nd2…</label>
+    <input id="archivos" type="file" multiple
+           accept=".ics,.ids,.tif,.tiff,.png,.jpg,.jpeg,.bmp,.svs,.czi,.lif,.nd2,.oib,.oif,.lsm">
+
+    <div class="botones">
+      <button id="validar">Validar</button>
+      <button id="ejecutar" class="principal">Ejecutar</button>
+    </div>
+    <div id="estado" class="mensaje"></div>
+  </section>
+
+  <div>
+    <section>
+      <h2>2. Resultados</h2>
+      <div id="resultados"><p class="vacio">Todavía no ejecutaste nada.</p></div>
+    </section>
+
+    <section style="margin-top: 20px">
+      <h2>3. Historial</h2>
+      <ul id="historial"></ul>
+      <p id="sin-historial" class="vacio">Todavía no hay ejecuciones guardadas.</p>
+    </section>
+  </div>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let ejemplos = [];
+
+function mostrarEstado(texto, clase = "") {
+  $("estado").className = "mensaje " + clase;
+  $("estado").textContent = texto;
+}
+
+async function cargarEjemplos() {
+  const r = await fetch("/ejemplos");
+  ejemplos = await r.json();
+  $("ejemplo").innerHTML = ejemplos.map((e, i) => `<option value="${i}">${e.nombre}</option>`).join("");
+  if (ejemplos.length && !$("yaml").value) $("yaml").value = ejemplos[0].yaml;
+}
+
+$("ejemplo").addEventListener("change", (ev) => {
+  const e = ejemplos[ev.target.value];
+  if (!e) return;
+  $("yaml").value = e.yaml;
+  pasos.length = 0;          // el YAML ya no viene del armador: se vacía la lista de pasos
+  dibujarPasos();
+  guardarEstado();
+});
+
+$("validar").addEventListener("click", async () => {
+  const r = await fetch("/validar", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ yaml: $("yaml").value }),
+  });
+  const d = await r.json();
+  if (d.valido) {
+    mostrarEstado("El pipeline es válido.", "ok");
+  } else if (d.errores) {                                      // el YAML ni siquiera se pudo leer
+    mostrarEstado(d.errores.map(explicarErrorYaml).join("\n\n"), "mal");
+  } else {
+    const lista = d.diagnosticos.map((x) => `[${x.severidad}] ${x.nodo ?? ""} ${x.mensaje}`);
+    mostrarEstado("Problemas:\n" + lista.join("\n"), "mal");
+  }
+});
+
+$("ejecutar").addEventListener("click", async () => {
+  const archivos = $("archivos").files;
+  if (!archivos.length) { mostrarEstado("Elegí una imagen primero.", "mal"); return; }
+  const nombres = [...archivos].map((a) => a.name);
+  const sinIcs = idsSinIcs(nombres), sinIds = icsSinIds(nombres);
+  if (sinIcs.length || sinIds.length) {
+    const lineas = [];
+    if (sinIcs.length) lineas.push("Falta el .ics de: " + sinIcs.join(", ") + ".");
+    if (sinIds.length) lineas.push("Falta el .ids de: " + sinIds.join(", ") + ".");
+    mostrarEstado(lineas.join("\n") + "\nSeleccioná el .ics y el .ids juntos (Ctrl + click).", "mal");
+    return;
+  }
+
+  const form = new FormData();
+  form.append("yaml", $("yaml").value);
+  for (const a of archivos) form.append("archivos", a);
+
+  const cuantas = [...archivos].filter((a) => !/\.ids$/i.test(a.name)).length;
+  $("ejecutar").disabled = true;
+  mostrarEstado(cuantas > 1 ? `Ejecutando ${cuantas} imágenes… (puede tardar un poco)` : "Ejecutando… (puede tardar un poco)");
+  try {
+    const r = await fetch("/ejecuciones", { method: "POST", body: form });
+    const d = await r.json();
+    if (!r.ok) {
+      const det = d.detail;
+      const texto = typeof det !== "string" ? det.mensaje + ":\n" + det.errores.join("\n")
+                  : det.startsWith("no se pudo leer el YAML") ? explicarErrorYaml(det) : det;
+      mostrarEstado(texto, "mal");
+      return;
+    }
+    mostrarEstado(d.ok ? "Listo." : "Terminó con errores (mirá el detalle de cada imagen).", d.ok ? "ok" : "mal");
+    await mostrarResultados(d);
+    cargarHistorial();
+  } catch (e) {
+    mostrarEstado("No se pudo contactar a la API: " + e, "mal");
+  } finally {
+    $("ejecutar").disabled = false;
+  }
+});
+
+// Los .ids que vinieron sin su .ics (mismo nombre). Sin el .ics el lector no puede abrir la imagen.
+function idsSinIcs(nombres) {
+  const tallo = (n) => n.replace(/\.[^.]+$/, "");
+  const conIcs = new Set(nombres.filter((n) => /\.ics$/i.test(n)).map(tallo));
+  return nombres.filter((n) => /\.ids$/i.test(n) && !conIcs.has(tallo(n)));
+}
+
+// El espejo: los .ics que vinieron sin su .ids (el encabezado sin los píxeles).
+function icsSinIds(nombres) {
+  const tallo = (n) => n.replace(/\.[^.]+$/, "");
+  const conIds = new Set(nombres.filter((n) => /\.ids$/i.test(n)).map(tallo));
+  return nombres.filter((n) => /\.ics$/i.test(n) && !conIds.has(tallo(n)));
+}
+
+// d = {id, fecha, pipeline, ok, imagenes: [...], combinadas: [...]}  (lo que devuelve POST /ejecuciones)
+async function mostrarResultados(d) {
+  let html = `<p>Pipeline <b>${d.pipeline}</b> · ${d.imagenes.length} imagen(es) · ${d.fecha.replace("T", " ")}</p>
+    <p><a href="/ejecuciones/${d.id}/zip" download>Descargar todo (.zip)</a></p>`;
+
+  // Combinar tiene sentido si hay tablas de al menos 2 imágenes; con una sola, repetiría lo de abajo.
+  const conTablas = d.imagenes.filter((img) => img.tablas.length).length;
+  if (d.combinadas.length && conTablas >= 2) {
+    html += "<h3>Tablas combinadas (todas las imágenes)</h3>";
+    const fallidas = d.imagenes.filter((img) => !img.ok).map((img) => img.imagen);
+    if (fallidas.length) {
+      html += `<p class="aviso">Ojo: ${fallidas.length} de ${d.imagenes.length} imágenes tuvieron errores ` +
+              `(${fallidas.join(", ")}). Sus resultados pueden faltar o estar incompletos en estas tablas.</p>`;
+    }
+    for (const t of d.combinadas) {
+      html += `<p><a href="${t.url}" download>${t.nombre}</a></p>` + await tablaHtml(t.url);
+    }
+  }
+
+  for (const [i, img] of d.imagenes.entries()) {
+    const estado = img.ok ? "" : ' <span class="mal">(con errores)</span>';
+    html += `<details class="imagen-res" ${i === 0 ? "open" : ""}><summary>${img.imagen}${estado}</summary>`;
+    html += await htmlDeImagen(img);
+    html += "</details>";
+  }
+  $("resultados").innerHTML = html;
+}
+
+// El detalle de UNA imagen: errores, figuras, tablas y log.
+async function htmlDeImagen(img) {
+  let html = "";
+  if (img.errores.length) {
+    html += "<h3>Errores</h3><ul>" +
+      img.errores.map((e) => `<li><span class="mal">${explicarError(e)}</span>
+        <div class="tecnico">Detalle técnico: [${e.etapa}] ${e.nodo ?? ""}: ${e.mensaje}</div></li>`).join("") + "</ul>";
+  }
+  const imgs = [...img.figuras, ...img.qc].filter((f) => /\.(png|jpg)$/i.test(f.nombre));
+  if (imgs.length) {
+    html += "<h3>Figuras</h3><div class='figuras'>" +
+      imgs.map((f) => `<figure><a href="${f.url}" target="_blank"><img src="${f.url}" alt="${f.nombre}"></a>
+                       <figcaption>${f.nombre}</figcaption></figure>`).join("") + "</div>";
+  }
+  if (img.tablas.length) {
+    html += "<h3>Tablas</h3>";
+    for (const t of img.tablas) {
+      html += `<p><a href="${t.url}" download>${t.nombre}</a></p>` + await tablaHtml(t.url);
+    }
+  }
+  if (img.log) html += `<h3>Log</h3><p><a href="${img.log.url}" target="_blank">${img.log.nombre}</a></p>`;
+  return html;
+}
+
+// Traduce un error técnico del motor a una frase entendible para quien no programa.
+// Si no reconoce el error, da una explicación general; el detalle técnico se muestra igual abajo.
+function explicarError(e) {
+  const m = e.mensaje;
+  const paso = e.nodo ? `el paso "${e.nodo}"` : "un paso";
+  let r;
+  if (/dependencias fallidas/.test(m))               // va primero: el mensaje incluye el error del paso anterior
+    return `No se pudo hacer ${paso} porque falló un paso anterior (mirá el primer error de la lista).`;
+  if ((r = m.match(/falta el archivo de datos (.+)/)))
+    return `Falta el archivo ${r[1]}. Subí el .ics junto con su .ids.`;
+  if ((r = m.match(/falta el encabezado (.+)/)))
+    return `Falta el archivo ${r[1]}. Subí el .ics junto con su .ids.`;
+  if ((r = m.match(/Canal (\S+) no existe\. Canales disponibles: (\[.*?\])/)))
+    return `La imagen no tiene el canal ${r[1]} (tiene ${r[2]}). Revisá el canal en ${paso}.`;
+  if (/vac[ií]a|no contiene píxeles de objeto/.test(m))
+    return `La segmentación no encontró ningún objeto, así que ${paso} no tuvo nada que medir. ` +
+           "Probá con otro canal o con otro método de segmentación.";
+  if (e.etapa === "lectura")
+    return "No se pudo abrir la imagen. Revisá que el archivo no esté dañado y que su formato sea compatible.";
+  return `Falló ${paso}.`;
+}
+
+// Error al LEER el YAML (antes de ejecutar): el lector avisa en inglés y una línea más abajo del problema
+// real, porque recién se da cuenta al leer la siguiente. Se explica y se deja el original como detalle.
+function explicarErrorYaml(m) {
+  const r = m.match(/line (\d+), column (\d+)/);
+  const donde = r ? `cerca de la línea ${r[1]}` : "en el YAML";
+  let que = "Revisá la sangría (los espacios del principio) y que no falten dos puntos (:).";
+  if (/mapping values are not allowed/.test(m))
+    que = `Revisá que no falten dos puntos (:) en esa línea o en la de arriba (línea ${r ? r[1] - 1 : "anterior"}).`;
+  else if (/could not find expected ':'/.test(m))
+    que = "Falta un dos puntos (:) entre un nombre y su valor.";
+  else if (/found character '\\t'/.test(m))
+    que = "Hay un TAB: en YAML la sangría va con espacios, no con tabulaciones.";
+  return `Hay un error de formato ${donde}. ${que}\n\nDetalle técnico: ${m.split("\n")[0]}`;
+}
+
+// Muestra las primeras filas de un .tsv/.csv como tabla HTML.
+async function tablaHtml(url, maxFilas = 10) {
+  const texto = await (await fetch(url)).text();
+  const sep = url.endsWith(".csv") ? "," : "\t";
+  const filas = texto.trim().split("\n").map((l) => l.split(sep));
+  if (!filas.length) return "";
+  const [cab, ...resto] = filas;
+  const cuerpo = resto.slice(0, maxFilas).map((f) => "<tr>" + f.map((c) => `<td>${c}</td>`).join("") + "</tr>").join("");
+  const mas = resto.length > maxFilas ? `<p class="vacio">… y ${resto.length - maxFilas} filas más</p>` : "";
+  return "<table><tr>" + cab.map((c) => `<th>${c}</th>`).join("") + "</tr>" + cuerpo + "</table>" + mas;
+}
+
+// ===================== Armador de pipelines =====================
+let catalogo = [];      // todos los métodos (GET /metodos)
+let elegido = null;     // ficha del método elegido en el buscador
+const pasos = [];       // los pasos agregados: {metodo, dominio, canal, params}
+
+async function cargarCatalogo() {
+  catalogo = await (await fetch("/metodos")).json();
+  const lista = $("lista-metodos");
+  for (const m of catalogo) {
+    const op = document.createElement("option");
+    op.value = m.dominio + "/" + m.nombre;
+    op.label = m.resumen;
+    lista.appendChild(op);
+  }
+}
+
+// Convierte lo que escribe el usuario al tipo correcto: "5" → 5, "true" → true, "C3" → "C3".
+function valor(texto) {
+  const t = texto.trim();
+  if (t === "") return undefined;
+  if (/^(true|false)$/i.test(t)) return t.toLowerCase() === "true";
+  try { return JSON.parse(t); } catch { return t; }
+}
+
+// Se dispara con cada letra; recién cuando lo escrito coincide con un método de la lista, se muestra su ficha.
+$("buscar").addEventListener("input", async () => {
+  const texto = $("buscar").value.trim();
+  const m = catalogo.find((x) => x.dominio + "/" + x.nombre === texto);
+  if (!m || (elegido && elegido.dominio + "/" + elegido.nombre === texto)) return;
+  const [dominio, nombre] = [m.dominio, m.nombre];
+  const ficha = $("ficha");
+  ficha.innerHTML = "";
+  elegido = null;
+  const r = await fetch(`/metodos/${encodeURIComponent(dominio)}/${encodeURIComponent(nombre)}`);
+  if (!r.ok) { ficha.innerHTML = '<div class="ficha mal">No existe ese método. Elegilo de la lista.</div>'; return; }
+  elegido = await r.json();
+  mostrarFicha(elegido);
+});
+
+function mostrarFicha(m) {
+  const caja = document.createElement("div");
+  caja.className = "ficha";
+
+  const titulo = document.createElement("div");
+  titulo.innerHTML = `<b class="codigo"></b> → devuelve <b></b>`;
+  titulo.children[0].textContent = m.dominio + "/" + m.nombre;
+  titulo.children[1].textContent = m.salida;
+  caja.appendChild(titulo);
+
+  const resumen = document.createElement("div");
+  resumen.className = "vacio";
+  resumen.textContent = m.resumen;
+  caja.appendChild(resumen);
+
+  caja.appendChild(campo("canal", "canal", canalSugerido(), "número (3) o nombre (C3)"));
+  if (hayConversion()) {
+    const aviso = document.createElement("div");
+    aviso.className = "vacio";
+    aviso.textContent = "Ojo: después de to_uint8 / to_uint16 la imagen queda con un solo canal, " +
+                        "que se llama C + el número (por ejemplo C3). Por eso te lo completamos así.";
+    caja.appendChild(aviso);
+  }
+  for (const p of m.parametros) {
+    const ayuda = p.requerido ? "obligatorio" : "por defecto: " + p.default;
+    caja.appendChild(campo("param-" + p.nombre, p.nombre, "", ayuda));
+  }
+
+  const boton = document.createElement("button");
+  boton.textContent = "Agregar paso";
+  boton.className = "principal";
+  boton.style.marginTop = "10px";
+  boton.addEventListener("click", agregarPaso);
+  caja.appendChild(boton);
+
+  const error = document.createElement("div");
+  error.id = "error-paso";
+  error.className = "mal";
+  caja.appendChild(error);
+
+  $("ficha").appendChild(caja);
+}
+
+// Métodos que cambian el tipo de la imagen y la dejan con UN solo canal, renombrado "C<n>".
+const CONVERSIONES = ["to_uint8", "to_uint16"];
+
+function hayConversion() {
+  return pasos.some((p) => CONVERSIONES.includes(p.metodo));
+}
+
+// El canal que conviene para el próximo paso: el del último paso, pero si hubo una conversión
+// sobre el canal 3, a partir de ahí el canal se llama "C3".
+function canalSugerido() {
+  let canal = "0";
+  for (const p of pasos) {
+    if (CONVERSIONES.includes(p.metodo) && typeof p.canal === "number") canal = "C" + p.canal;
+    else canal = String(p.canal);
+  }
+  return canal;
+}
+
+function campo(id, etiqueta, valorInicial, ayuda) {
+  const fila = document.createElement("div");
+  fila.className = "campo";
+  const lab = document.createElement("label");
+  lab.htmlFor = id;
+  lab.textContent = etiqueta;
+  const inp = document.createElement("input");
+  inp.type = "text";
+  inp.id = id;
+  inp.value = valorInicial;
+  inp.placeholder = ayuda;
+  fila.append(lab, inp);
+  return fila;
+}
+
+function agregarPaso() {
+  const error = $("error-paso");
+  const canal = valor($("canal").value);
+  if (canal === undefined) { error.textContent = "Poné un canal (por ejemplo 0, 3 o C3)."; return; }
+  const params = {};
+  for (const p of elegido.parametros) {
+    const v = valor($("param-" + p.nombre).value);
+    if (v === undefined && p.requerido) { error.textContent = `Falta el parámetro obligatorio "${p.nombre}".`; return; }
+    if (v !== undefined) params[p.nombre] = v;
+  }
+  const paso = { metodo: elegido.nombre, dominio: elegido.dominio, canal };
+  if (Object.keys(params).length) paso.params = params;
+  pasos.push(paso);
+  $("buscar").value = "";
+  $("ficha").innerHTML = "";
+  elegido = null;
+  actualizarPipeline();
+}
+
+function dibujarPasos() {
+  const lista = $("pasos");
+  lista.innerHTML = "";
+  $("sin-pasos").style.display = pasos.length ? "none" : "block";
+  pasos.forEach((p, i) => {
+    const li = document.createElement("li");
+    const texto = document.createElement("span");
+    const extra = p.params ? " · " + JSON.stringify(p.params) : "";
+    texto.textContent = `${p.dominio}/${p.metodo} · canal ${JSON.stringify(p.canal)}${extra}`;
+    li.appendChild(texto);
+    li.appendChild(botonPaso("↑", "Subir paso", () => mover(i, -1), i === 0));
+    li.appendChild(botonPaso("↓", "Bajar paso", () => mover(i, 1), i === pasos.length - 1));
+    li.appendChild(botonPaso("✕", "Borrar paso", () => { pasos.splice(i, 1); actualizarPipeline(); }, false));
+    lista.appendChild(li);
+  });
+}
+
+function botonPaso(simbolo, nombre, accion, oculto) {
+  const b = document.createElement("button");
+  b.textContent = simbolo;
+  b.setAttribute("aria-label", nombre);
+  b.style.visibility = oculto ? "hidden" : "visible";
+  b.addEventListener("click", accion);
+  return b;
+}
+
+function mover(i, delta) {
+  const j = i + delta;
+  [pasos[i], pasos[j]] = [pasos[j], pasos[i]];
+  actualizarPipeline();
+}
+
+// Cada cambio en los pasos: se regenera el YAML con la API y se valida.
+async function actualizarPipeline() {
+  dibujarPasos();
+  if (!pasos.length) { $("yaml").value = ""; mostrarEstado(""); guardarEstado(); return; }
+  const r = await fetch("/yaml/pasos", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ nombre: $("nombre-pipeline").value.trim() || "mi_pipeline", pasos }),
+  });
+  if (!r.ok) { mostrarEstado("No se pudo generar el YAML (revisá los valores de los pasos).", "mal"); return; }
+  $("yaml").value = (await r.json()).yaml;
+  guardarEstado();
+  $("validar").click();
+}
+
+$("nombre-pipeline").addEventListener("change", () => { if (pasos.length) actualizarPipeline(); });
+
+// ===================== Guardar y cargar pipelines =====================
+
+// Bajar: el texto del editor se descarga como <nombre_pipeline>.yaml
+$("bajar-yaml").addEventListener("click", () => {
+  const texto = $("yaml").value;
+  if (!texto.trim()) { mostrarEstado("No hay ningún pipeline para bajar.", "mal"); return; }
+  const m = texto.match(/^nombre_pipeline:\s*(\S+)/m);
+  const nombre = (m ? m[1] : "pipeline") + ".yaml";
+  const url = URL.createObjectURL(new Blob([texto], { type: "text/yaml" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = nombre;
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+// Subir: el botón abre el selector de archivos (que está oculto); el archivo elegido va al editor
+$("subir-yaml").addEventListener("click", () => $("archivo-yaml").click());
+$("archivo-yaml").addEventListener("change", async () => {
+  const archivo = $("archivo-yaml").files[0];
+  if (!archivo) return;
+  $("yaml").value = await archivo.text();
+  $("archivo-yaml").value = "";   // así se puede volver a subir el mismo archivo
+  pasos.length = 0;               // el YAML subido reemplaza lo que había en el armador
+  dibujarPasos();
+  guardarEstado();
+  $("validar").click();
+});
+
+// Recordar el trabajo entre recargas de la página (queda en este navegador, no en el servidor)
+const CLAVE = "bioimagelab-estado";
+
+function guardarEstado() {
+  try {
+    localStorage.setItem(CLAVE, JSON.stringify({
+      yaml: $("yaml").value, pasos, nombre: $("nombre-pipeline").value,
+    }));
+  } catch { /* sin localStorage (modo privado, etc.): no se recuerda, no pasa nada */ }
+}
+
+function recuperarEstado() {
+  try {
+    const e = JSON.parse(localStorage.getItem(CLAVE) || "null");
+    if (!e) return;
+    $("yaml").value = e.yaml || "";
+    $("nombre-pipeline").value = e.nombre || "mi_pipeline";
+    pasos.push(...(e.pasos || []));
+    dibujarPasos();
+  } catch { /* estado roto: se arranca de cero */ }
+}
+
+$("yaml").addEventListener("input", guardarEstado);   // también lo que se edita a mano
+
+// ===================== Historial =====================
+async function cargarHistorial() {
+  const lista = await (await fetch("/ejecuciones")).json();
+  const ul = $("historial");
+  ul.innerHTML = "";
+  $("sin-historial").style.display = lista.length ? "none" : "block";
+  for (const e of lista) {
+    const li = document.createElement("li");
+    const texto = document.createElement("span");
+    texto.textContent = `${e.fecha.replace("T", " ")} · ${e.pipeline} · ${e.imagenes} imagen(es)`;
+    const estado = document.createElement("span");
+    estado.style.flex = "0";
+    estado.className = e.ok ? "ok" : "mal";
+    estado.textContent = e.ok ? "ok" : "errores";
+    const ver = document.createElement("button");
+    ver.textContent = "Ver";
+    ver.addEventListener("click", async () => {
+      const d = await (await fetch(`/ejecuciones/${e.id}`)).json();
+      await mostrarResultados(d);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+    const borrar = document.createElement("button");
+    borrar.textContent = "Borrar";
+    // Confirmación dentro de la misma fila (en vez del cartel del navegador): "¿Borrar? Sí / No"
+    const confirmar = document.createElement("span");
+    confirmar.className = "confirmar";
+    confirmar.style.display = "none";
+    confirmar.innerHTML = `<span>¿Borrar? No se puede deshacer.</span>
+      <button class="peligro">Sí, borrar</button> <button>Cancelar</button>`;
+    const [si, no] = confirmar.querySelectorAll("button");
+    borrar.addEventListener("click", () => { borrar.style.display = "none"; confirmar.style.display = "inline-flex"; });
+    no.addEventListener("click", () => { confirmar.style.display = "none"; borrar.style.display = ""; });
+    si.addEventListener("click", async () => {
+      const r = await fetch(`/ejecuciones/${e.id}`, { method: "DELETE" });
+      if (!r.ok) { mostrarEstado("No se pudo borrar la ejecución.", "mal"); return; }
+      cargarHistorial();
+    });
+    li.append(texto, estado, ver, borrar, confirmar);
+    ul.appendChild(li);
+  }
+}
+
+recuperarEstado();
+cargarEjemplos();
+cargarCatalogo();
+cargarHistorial();
+</script>
+</body>
+</html>
