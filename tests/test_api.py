@@ -225,3 +225,11 @@ def test_static_sirve_los_archivos_del_frontend(cliente):
     assert r.status_code == 200
     assert "BioImageLab" in r.text
     assert cliente.get("/static/no_existe.js").status_code == 404
+
+def test_la_pagina_carga_su_css_y_su_js(cliente):
+    # index.html ya no tiene el css ni el js adentro: los pide a /static
+    html = cliente.get("/").text
+    assert '/static/css/estilos.css' in html and '/static/js/main.js' in html
+    for archivo in ("css/estilos.css", "js/main.js", "js/api.js", "js/armador.js", "js/resultados.js",
+                    "js/historial.js", "js/errores.js", "js/estado.js", "js/util.js"):
+        assert cliente.get(f"/static/{archivo}").status_code == 200, archivo
