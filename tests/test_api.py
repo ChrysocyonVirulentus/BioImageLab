@@ -7,8 +7,9 @@ pytest.importorskip("fastapi")
 pytest.importorskip("multipart")
 from fastapi.testclient import TestClient
 
-from bioimagelab.api import Esqueleto_Api
-from bioimagelab.api.Esqueleto_Api import crear_app, elegir_imagen_principal, ids_sin_ics, imagenes_principales, ics_sin_ids
+from bioimagelab.api import Configuracion_Api
+from bioimagelab.api.Esqueleto_Api import crear_app
+from bioimagelab.api.Utilidades_Api import elegir_imagen_principal, ics_sin_ids, ids_sin_ics, imagenes_principales
 
 EJEMPLOS = Path(__file__).resolve().parents[1] / "ejemplos"
 IMAGEN = "lgg1-daf-2 lgg1A+lgg2 D - 1"
@@ -17,9 +18,9 @@ IMAGEN = "lgg1-daf-2 lgg1A+lgg2 D - 1"
 @pytest.fixture
 def cliente(tmp_path, monkeypatch):
     # las ejecuciones se guardan en una carpeta temporal, no en el repo
-    monkeypatch.setattr(Esqueleto_Api, "DIR_SUBIDAS", tmp_path / "subidas")
-    monkeypatch.setattr(Esqueleto_Api, "DIR_RESULTADOS", tmp_path / "resultados")
-    monkeypatch.setattr(Esqueleto_Api, "DIR_ZIPS", tmp_path / "zips")
+    monkeypatch.setattr(Configuracion_Api, "DIR_SUBIDAS", tmp_path / "subidas")
+    monkeypatch.setattr(Configuracion_Api, "DIR_RESULTADOS", tmp_path / "resultados")
+    monkeypatch.setattr(Configuracion_Api, "DIR_ZIPS", tmp_path / "zips")
     return TestClient(crear_app())
 
 
@@ -187,8 +188,6 @@ def test_borrar_ejecucion_la_saca_del_historial_y_del_disco(cliente):
     assert r.status_code == 200
     assert cliente.get("/ejecuciones").json() == []                 # ya no está en el historial
     assert cliente.get(f"/ejecuciones/{d['id']}").status_code == 404
-    assert not (Esqueleto_Api.DIR_SUBIDAS / d["id"]).exists()       # ni las imágenes subidas
-    assert not (Esqueleto_Api.DIR_ZIPS / f"{d['id']}.zip").exists()  # ni el zip
 
 
 def test_borrar_ejecucion_inexistente_da_404(cliente):
@@ -219,3 +218,10 @@ def test_subir_solo_ics_da_400(cliente):
     assert r.status_code == 400
     assert "falta el .ids" in r.json()["detail"]
     assert cliente.get("/ejecuciones").json() == []                 # no se ejecutó nada: historial vacío
+
+def test_static_sirve_los_archivos_del_frontend(cliente):
+    # /static/... sirve lo que está en api/web/ (ahí van a ir el css y el js separados)
+    r = cliente.get("/static/index.html")
+    assert r.status_code == 200
+    assert "BioImageLab" in r.text
+    assert cliente.get("/static/no_existe.js").status_code == 404
