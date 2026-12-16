@@ -44,7 +44,7 @@ async function htmlDeImagen(img) {
   const imgs = [...img.figuras, ...img.qc].filter((f) => /\.(png|jpg)$/i.test(f.nombre));
   if (imgs.length) {
     html += "<h3>Figuras</h3><div class='figuras'>" +
-      imgs.map((f) => `<figure><a href="${f.url}" target="_blank"><img src="${f.url}" alt="${f.nombre}"></a>
+      imgs.map((f) => `<figure><a href="${f.url}" target="_blank"><img src="${f.url}" alt="${f.nombre}" loading="lazy" decoding="async"></a>
                        <figcaption>${f.nombre}</figcaption></figure>`).join("") + "</div>";
   }
   if (img.tablas.length) {
