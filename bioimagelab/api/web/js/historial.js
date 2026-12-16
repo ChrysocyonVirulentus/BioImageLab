@@ -1,6 +1,8 @@
-// historial.js — La lista de ejecuciones anteriores, con "Ver" y "Borrar" (con confirmación en la fila).
+// historial.js — La lista de ejecuciones anteriores, con "Ver", "Reusar" y "Borrar" (con confirmación en la fila).
 
 import * as api from "./api.js";
+import { dibujarPasos } from "./armador.js";
+import { guardarEstado, pasos } from "./estado.js";
 import { mostrarResultados } from "./resultados.js";
 import { $, mostrarEstado } from "./util.js";
 
@@ -12,7 +14,7 @@ export async function cargarHistorial() {
   for (const e of lista) ul.appendChild(filaDeEjecucion(e));
 }
 
-// Una fila: "fecha · pipeline · N imagen(es)  ok  [Ver] [Borrar]"
+// Una fila: "fecha · pipeline · N imagen(es)  ok  [Ver] [Reusar] [Borrar]"
 function filaDeEjecucion(e) {
   const li = document.createElement("li");
   const texto = document.createElement("span");
@@ -28,6 +30,11 @@ function filaDeEjecucion(e) {
     await mostrarResultados(await api.obtenerEjecucion(e.id));
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
+
+  const reusar = document.createElement("button");
+  reusar.textContent = "Reusar";
+  reusar.title = "Carga en el editor el pipeline con el que se hizo esta ejecución";
+  reusar.addEventListener("click", () => reusarPipeline(e.id));
 
   const borrar = document.createElement("button");
   borrar.textContent = "Borrar";
@@ -46,6 +53,22 @@ function filaDeEjecucion(e) {
     cargarHistorial();
   });
 
-  li.append(texto, estado, ver, borrar, confirmar);
+  li.append(texto, estado, ver, reusar, borrar, confirmar);
   return li;
+}
+
+// Pone en el editor el YAML de una ejecución anterior, para repetirla con otras imágenes.
+async function reusarPipeline(id) {
+  const d = await api.obtenerEjecucion(id);
+  if (!d.yaml) {    // ejecuciones hechas antes de que se guardara el YAML
+    mostrarEstado("Esta ejecución es anterior a la función \"Reusar\": no tiene el pipeline guardado.", "mal");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    return;
+  }
+  $("yaml").value = d.yaml;
+  pasos.length = 0;           // el YAML ya no viene del armador: se vacía la lista de pasos
+  dibujarPasos();
+  guardarEstado();
+  $("validar").click();       // lo valida y muestra el resultado
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }

@@ -233,3 +233,15 @@ def test_la_pagina_carga_su_css_y_su_js(cliente):
     for archivo in ("css/estilos.css", "js/main.js", "js/api.js", "js/armador.js", "js/resultados.js",
                     "js/historial.js", "js/errores.js", "js/estado.js", "js/util.js"):
         assert cliente.get(f"/static/{archivo}").status_code == 200, archivo
+
+def test_la_ejecucion_guarda_su_yaml_para_reusarlo(cliente):
+    yaml = (EJEMPLOS / "pipeline_basico.yaml").read_text(encoding="utf-8")
+    d = cliente.post("/ejecuciones", data={"yaml": yaml}, files=archivos_ics()).json()
+    assert d["yaml"] == yaml                                          # en la respuesta
+    assert cliente.get(f"/ejecuciones/{d['id']}").json()["yaml"] == yaml   # y guardado en el historial
+
+def test_el_servidor_dibuja_sin_ventanas():
+    # Con el backend de ventanas (TkAgg), generar gráficos desde la API mata el servidor en Windows
+    import matplotlib
+    import bioimagelab.api.Esqueleto_Api  # noqa: F401  (al importarlo se configura matplotlib)
+    assert matplotlib.get_backend().lower() == "agg"

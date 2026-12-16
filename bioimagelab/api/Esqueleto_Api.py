@@ -21,6 +21,9 @@ SE CONECTA CON
 """
 from __future__ import annotations
 
+import matplotlib
+matplotlib.use("Agg")
+
 from bioimagelab.api import Configuracion_Api as cfg
 
 try:      # FastAPI es opcional: si no está instalado, el resto del paquete sigue funcionando.

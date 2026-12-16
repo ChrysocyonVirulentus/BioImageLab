@@ -68,6 +68,7 @@ def ejecutar(yaml: str = Form(...), archivos: List[UploadFile] = File(...)):
         "id": id_ejecucion,
         "fecha": datetime.now().isoformat(timespec="seconds"),
         "pipeline": spec.nombre,
+        "yaml": yaml,                       # el pipeline tal cual, para poder "Reusar" esta ejecución
         "ok": all(r.ok for r in resultados),
         "imagenes": [resultado_a_dict(r, id_ejecucion, carpeta) for r in resultados],
         "combinadas": [url_de(t, id_ejecucion, carpeta) for t in combinadas],
