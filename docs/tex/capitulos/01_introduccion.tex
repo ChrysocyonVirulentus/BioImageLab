@@ -1,0 +1,41 @@
+\chapter{Introducción}
+
+\bil{} es un gestor de \emph{pipelines} de procesamiento de imágenes de microscopía (óptica, fluorescencia, confocal), al estilo
+de Snakemake: el usuario describe en un archivo YAML una cadena de operaciones y el programa la valida, la ejecuta sobre una o
+varias imágenes y persiste los resultados como tablas (\cod{.tsv}/\cod{.csv}), figuras y un registro (\cod{log.txt}) que indica qué
+falló, en qué etapa y qué contrato se rompió.
+
+\section{Principios de diseño}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Funciones agnósticas.} Cada método transforma un dato y nada más: no conoce canales, el grafo, la mónada Either ni el YAML.
+  \item \textbf{El pipeline es un DAG} (grafo dirigido acíclico) con \emph{split} y \emph{merge} inferidos de la topología.
+  \item \textbf{Mónada Either.} Cada nodo se ejecuta dentro de una caja \cod{Ok}/\cod{Err}; ninguna excepción cruza la frontera de un nodo.
+  \item \textbf{Las tablas son lo más valioso.} Todo DataFrame se persiste en \cod{.tsv}/\cod{.csv} para poder regraficarlo con otro software.
+  \item \textbf{Un solo formato de pipeline} (YAML), compartido por la terminal y la web.
+\end{itemize}
+
+\section{Dos formas de usarlo}
+\begin{center}
+\begin{tabular}{@{}p{3.2cm}p{5.6cm}p{5.6cm}@{}}
+\toprule
+& \textbf{CLI (\cod{bioimagen})} & \textbf{Web (frontend + API)} \\
+\midrule
+Arranque & \cod{pip install -e .} & \cod{pip install -e .[web]} y \cod{uvicorn} \\
+Armar el pipeline & YAML a mano o modo tiempo real & ejemplos o armador paso a paso \\
+Imágenes & una, o varias con \cod{--lista} & subir una o varias (\cod{.ics} con su \cod{.ids}) \\
+Modos & estricto, suave, tiempo real & estricto y suave (según el YAML) \\
+Resultados & carpeta \cod{salida/} & historial en la página, \cod{.zip} \\
+Gráficos a posteriori & \cod{bioimagen graficar} & dentro del DAG (por ahora) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Qué incluye}
+Catálogo de 196 métodos en diez dominios; tres modos de ejecución; ejecución por lotes con tablas combinadas; lectores para
+\cod{.ics/.ids}, \cod{.svs}, \cod{.tif}, \cod{.png/.jpg} y bioformatos; correcciones de adquisición y registro de cuadros;
+descomposición multiescala unificada; control de calidad visual por paso; estilos de gráficos exportables a matplotlib, seaborn,
+ggplot2, gnuplot y la web; autocompletado por prefijo (trie); API HTTP y frontend estático.
+
+\section{Estado y licencia}
+Versión \texttt{0.2.0}, camino a la 1.0. Licencia MIT. Quien use o modifique el programa debería citar a sus autores y al laboratorio
+(el DOI y un archivo \cod{CITATION.cff} están pendientes).

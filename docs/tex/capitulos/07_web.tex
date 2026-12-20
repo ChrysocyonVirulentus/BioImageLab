@@ -1,0 +1,56 @@
+\chapter{Versión web}
+
+\section{Arranque}
+\begin{lstlisting}[language=bash]
+pip install -e .[web] python-multipart
+uvicorn bioimagelab.api.Esqueleto_Api:app --reload     # http://127.0.0.1:8000/
+\end{lstlisting}
+La documentación interactiva de la API está en \cod{/docs}. Las subidas y resultados quedan en \cod{salida\_web/} (relativa a donde se lanza \cod{uvicorn}).
+La API no tiene autenticación: está pensada para uso local o de red de laboratorio.
+
+\section{Frontend}
+Una sola página con tres secciones: (1) pipeline e imagen --- ejemplos, armador paso a paso, editor y descarga/subida de YAML, selección de imágenes,
+\emph{Validar} y \emph{Ejecutar}; (2) resultados --- errores en lenguaje llano, figuras, tablas, registro, tablas combinadas del lote y \cod{.zip};
+(3) historial --- \emph{Ver}, \emph{Reusar} y \emph{Borrar}. El trabajo en curso se recuerda en el navegador (\cod{localStorage}). Las tablas se cargan al abrir su
+desplegable y las figuras con carga diferida.
+
+\begin{center}
+\begin{tabular}{@{}p{3.3cm}p{11cm}@{}}
+\toprule
+\textbf{Módulo JS} & \textbf{Responsabilidad} \\
+\midrule
+\cod{main.js} & arranque y conexión de botones \\
+\cod{api.js} & todas las llamadas al servidor \\
+\cod{armador.js} & buscador de métodos, ficha, pasos y YAML \\
+\cod{resultados.js} & muestra una ejecución \\
+\cod{historial.js} & lista de ejecuciones \\
+\cod{errores.js} & traduce errores técnicos \\
+\cod{estado.js} & persistencia local y YAML \\
+\cod{util.js} & utilidades \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Endpoints}
+\begin{center}
+\begin{tabular}{@{}p{5.6cm}p{8.8cm}@{}}
+\toprule
+\textbf{Ruta} & \textbf{Función} \\
+\midrule
+\cod{GET /metodos} & catálogo (filtros \cod{prefijo}, \cod{dominio}) \\
+\cod{GET /metodos/\{dominio\}/\{nombre\}} & ficha de un método \\
+\cod{POST /validar} & diagnósticos del DAG, sin ejecutar \\
+\cod{POST /yaml/pasos} & YAML a partir de los pasos del armador \\
+\cod{GET /ejemplos} & pipelines de \cod{ejemplos/} \\
+\cod{POST /ejecuciones} & ejecuta (lote) sobre las imágenes subidas \\
+\cod{GET /ejecuciones} & historial \\
+\cod{GET /ejecuciones/\{id\}} & resultado de una ejecución \\
+\cod{DELETE /ejecuciones/\{id\}} & borra resultados, subidas y zip \\
+\cod{GET /ejecuciones/\{id\}/archivos/\{ruta\}} & descarga un archivo \\
+\cod{GET /ejecuciones/\{id\}/zip} & descarga todo en \cod{.zip} \\
+\cod{GET /} & la página \\
+\bottomrule
+\end{tabular}
+\end{center}
+\cod{POST /ejecuciones} responde 400 (YAML ilegible o par \cod{.ics}/\cod{.ids} incompleto), 422 (pipeline no válido) o 200 con el resultado por imagen.
+En un lote, las tablas homónimas de todas las imágenes se combinan con una columna \cod{imagen}.

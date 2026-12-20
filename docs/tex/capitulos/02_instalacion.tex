@@ -1,0 +1,41 @@
+\chapter{Instalación}
+
+\section{Requisitos}
+Python $\geq$ 3.10. \textbf{No hace falta instalar Java}: para los bioformatos propietarios (\cod{.czi}, \cod{.lif}, \cod{.nd2}\dots)
+\cod{bioio-bioformats} descarga y cachea por su cuenta un JRE (Zulu 11, mediante \cod{cjdk}) y los \cod{.jar} de Bio-Formats, la primera vez y con internet.
+Los formatos \cod{.ics/.ids}, \cod{.tif}, \cod{.png/.jpg} y \cod{.svs} no usan Java.
+
+\section{Pasos}
+\begin{lstlisting}[language=bash]
+python3 -m venv .venv_bioimagelab
+source .venv_bioimagelab/bin/activate
+python -m pip install --upgrade pip
+pip install -e .                 # nucleo + comando `bioimagen`
+pip install -e .[web]            # + fastapi, uvicorn
+pip install python-multipart     # necesario para subir imagenes en la web
+pip install -e .[multiescala]    # + PyWavelets, bm3d, PyAbel
+pip install -e .[svs]            # + tiffslide
+pip install -e .[bioformatos]    # + bioio, bioio-bioformats (baja su propio JRE)
+pip install -e .[dev]            # + pytest, httpx
+\end{lstlisting}
+
+\paragraph{Nota sobre la web.} El extra \cod{[web]} de \cod{pyproject.toml} no incluye \cod{python-multipart}, que FastAPI exige para
+recibir archivos; sin él la aplicación no arranca. \cod{requirements.txt} es un \emph{freeze} del entorno de desarrollo y tampoco trae
+\cod{fastapi} ni \cod{uvicorn}.
+
+\section{Entorno en un paso y variables de Java}
+\begin{lstlisting}[language=bash]
+bash scripts/configurar_entorno.sh            # crea .venv_bioimagelab, instala, configura y baja el JRE
+source .venv_bioimagelab/bin/activate
+\end{lstlisting}
+El script agrega a \cod{<venv>/bin/activate} un bloque que exporta, solo con el venv activo, \cod{CJDK\_CACHE\_DIR} (JRE descargado) y
+\cod{JGO\_CACHE\_DIR} (\cod{.jar} de Bio-Formats), ambos dentro del venv, y los restaura en \cod{deactivate}; es idempotente.
+\textbf{Atención:} con \cod{scyjava} 1.12.5 el valor por defecto descarga su propio JRE e \emph{ignora} \cod{JAVA\_HOME} y el Java del sistema;
+usar este último exige además \cod{scyjava.config.set\_java\_constraints(fetch="auto")}, una línea que hoy no está en el código.
+
+\section{Verificación}
+\begin{lstlisting}[language=bash]
+bioimagen metodos | head
+pytest                                   # 135 pruebas (133 pasan, 2 se omiten)
+python herramientas/auditar_catalogo.py  # debe decir "fallan: 0"
+\end{lstlisting}

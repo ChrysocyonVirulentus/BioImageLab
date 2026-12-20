@@ -1,0 +1,48 @@
+\chapter{Uso por línea de comandos}
+
+El comando \cod{bioimagen} (\cod{bioimagelab.cli.Aplicacion\_Cli:main}) es un cliente fino del servicio. Códigos de salida de \cod{ejecutar}:
+0 todo correcto, 1 alguna imagen con errores, 2 uso incorrecto.
+
+\section{Comandos}
+\begin{center}
+\begin{tabular}{@{}p{4.6cm}p{9.8cm}@{}}
+\toprule
+\textbf{Comando} & \textbf{Función} \\
+\midrule
+\cod{metodos [prefijo] [--dominio D]} & lista el catálogo (trie de prefijos) \\
+\cod{ayuda <metodo>} & qué hace, puertos y parámetros \\
+\cod{autocompletar <prefijo>} & sugerencias por prefijo \\
+\cod{validar p.yaml} & ¿es un DAG ejecutable? (no ejecuta) \\
+\cod{ejecutar p.yaml ...} & ejecuta sobre una imagen o una lista \\
+\cod{graficar tabla.tsv ...} & gráficos a partir de tablas ya persistidas \\
+\cod{estilos ...} & listar, mostrar, guardar y exportar estilos \\
+\cod{construir --imagen X} & modo tiempo real (REPL con Tab) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Ejecutar}
+\begin{lstlisting}[language=bash]
+bioimagen ejecutar ejemplos/pipeline_basico.yaml \
+    --imagen "ejemplos/lgg1-daf-2 lgg1A+lgg2 D - 1.ids" --modo estricto
+bioimagen ejecutar ejemplos/pipeline_basico.yaml --lista ejemplos/lista_imagenes.txt --modo suave
+bioimagen ejecutar ejemplos/pipeline_basico.yaml --imagen X.ids --qc \
+    --estilo iwanttopublish --formato-figura png,svg --dpi 200
+\end{lstlisting}
+Opciones: \cod{--imagen}, \cod{--lista}, \cod{--dir-imagenes} (carpeta base de la lista), \cod{--modo}, \cod{--salida}, \cod{--formato} (\cod{tsv}/\cod{csv}),
+\cod{--formato-figura}, \cod{--dpi}, \cod{--qc}, \cod{--qc-canal}, \cod{--qc-t}, \cod{--qc-z}, \cod{--estilo} y los \emph{flags} de estilo.
+
+\section{Modo tiempo real}
+\cod{bioimagen construir --imagen X.ids --guardar mi\_pipeline.yaml} abre un REPL. Comandos: \cod{<dominio/metodo> [clave=valor \dots]}, \cod{ver},
+\cod{deshacer}, \cod{ayuda <metodo>}, \cod{yaml}, \cod{guardar [ruta]} y \cod{salir}. Cada paso se valida y se ejecuta; si falla, se descarta, de modo que
+el YAML guardado contiene solo pasos que corrieron bien.
+
+\section{Gráficos a posteriori y estilos}
+\begin{lstlisting}[language=bash]
+bioimagen graficar salida/p/img/cuantificacion_area.tsv --tipo histograma_intensidad \
+    --param columna=area --estilo luxury_minimal_neon --formato png,svg --dpi 300
+bioimagen estilos guardar matrix --como mi_matrix --fuente "DejaVu Sans Mono"
+bioimagen estilos exportar matrix --a ggplot --salida matrix.R
+\end{lstlisting}
+Presets: \cod{matrix}, \cod{luxury\_minimal\_neon}, \cod{otonal}, \cod{iwanttopublish}, \cod{base}, \cod{oscuro}. Exportación a
+matplotlib, seaborn, ggplot2 (R), gnuplot, CSS y temas web.

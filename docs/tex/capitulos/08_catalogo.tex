@@ -1,0 +1,36 @@
+\chapter{Catálogo de métodos}
+
+El registro contiene \textbf{196 métodos} en diez dominios. La lista completa, con puertos, tipo de salida y parámetros, está en
+\cod{docs/CATALOGO\_METODOS.md} (generada desde el propio registro); la ficha de uno se obtiene con \cod{bioimagen ayuda dominio/metodo}.
+\begin{center}
+\begin{tabular}{@{}lrp{8.2cm}@{}}
+\toprule
+\textbf{Dominio} & \textbf{N.º} & \textbf{Contenido} \\
+\midrule
+\cod{normalizacion} & 8 & escala y tipo de dato \\
+\cod{correccion} & 15 & iluminación, píxeles anómalos, rayado, deformaciones \\
+\cod{filtracion} & 17 & locales, espectrales, no locales, sobre coeficientes \\
+\cod{realzado} & 37 & contraste, convolución, deconvolución, morfología, gradientes, estructuras \\
+\cod{multiescala} & 4 & wavelet, pirámide laplaciana, espacio-escala, reconstruir \\
+\cod{segmentacion} & 23 & binarización, instancias, regiones \\
+\cod{transformacion} & 19 & geométricas, espectrales, integrales, multiescala \\
+\cod{cuantificacion} & 41 & intensidad, morfometría, topología, textura, estadísticos, deriva \\
+\cod{modelado} & 14 & dimensionalidad, clustering, clasificación \\
+\cod{graficos} & 18 & histogramas, dispersión, superposiciones, modelos \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Multiescala}
+Pasos: \cod{wavelet}, \cod{piramide\_laplaciana}, \cod{espacio\_escala} (imagen $\to$ multiescala); \cod{denoising\_multiescala}, \cod{aislar\_escalas},
+\cod{realce\_multiescala}, \cod{fusion\_multiescala}, \cod{compresion\_multiescala} (multiescala $\to$ multiescala); \cod{estadisticos\_multiescala},
+\cod{textura\_multiescala} (multiescala $\to$ tabla); \cod{reconstruir} (multiescala $\to$ imagen).
+
+\section{Salud del catálogo}
+\cod{herramientas/auditar\_catalogo.py} ejecuta cada método con parámetros por defecto sobre datos sintéticos. Resultado vigente: 196 métodos,
+167 ejecutan correctamente, 0 fallan, 29 se omiten (requieren tablas con columnas específicas, una PSF o campos de desplazamiento todavía sin origen en el DAG).
+Además, 19 métodos figuran en el catálogo pero están marcados como no ejecutables dentro de un pipeline.
+
+\section{Pendientes conocidos}
+Las carpetas \cod{segmentador/etiquetado/} existen pero sus archivos están vacíos; no hay filtros variacionales, contornos activos ni modelos de dinámica temporal;
+en la web faltan la sesión interactiva, los gráficos a posteriori y la ejecución en segundo plano.
