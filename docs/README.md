@@ -6,7 +6,7 @@ del repositorio, inicio rápido para **CLI** y **web**); acá está el detalle.
 ## Para usar el programa
 | Documento | Contenido |
 |---|---|
-| [`INSTALACION.md`](INSTALACION.md) | requisitos, *extras* de pip, Java, verificación |
+| [`INSTALACION.md`](INSTALACION.md) | requisitos, *extras* de pip, script de entorno (`scripts/configurar_entorno.sh`), Java/variables, verificación |
 | [`USO_CLI.md`](USO_CLI.md) | todos los comandos de `bioimagen`, opciones, modo tiempo real (REPL) |
 | [`USO_WEB.md`](USO_WEB.md) | arranque del servidor, frontend, endpoints de la API, módulos JS |
 | [`FORMATO_YAML.md`](FORMATO_YAML.md) | claves del pipeline, pasos, split/merge, gráficos, QC, validaciones |

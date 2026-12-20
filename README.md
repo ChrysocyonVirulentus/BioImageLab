@@ -58,10 +58,21 @@ Ambos se explican en detalle en [`docs/USO_CLI.md`](docs/USO_CLI.md) y [`docs/US
 ## Requisitos
 
 - Python **≥ 3.10**.
-- **Java** solo si vas a leer bioformatos propietarios (`.czi`, `.lif`, `.nd2`…) con `bioio-bioformats`.
-  Las imágenes `.ics/.ids`, `.tif`, `.png/.jpg` y `.svs` **no** lo necesitan.
+- **Java: no hace falta instalarlo.** Solo se usa para bioformatos propietarios (`.czi`, `.lif`, `.nd2`…): `bioio-bioformats`
+  (vía `scyjava`/`cjdk`) **descarga y cachea solo un JRE (Zulu 11)** y los `.jar` de Bio-Formats la primera vez que se lee uno
+  (necesita internet esa vez). Las imágenes `.ics/.ids`, `.tif`, `.png/.jpg` y `.svs` no lo necesitan. Ojo: `JAVA_HOME` del sistema
+  **no** decide qué Java se usa (ver [`docs/INSTALACION.md`](docs/INSTALACION.md#4-java-bioformatos)).
 
 ## Instalación (resumen)
+
+**En un paso** (crea el venv, instala todo y deja configuradas las variables de Java **dentro** del venv, una sola vez):
+
+```bash
+bash scripts/configurar_entorno.sh            # crea .venv_bioimagelab (o: bash scripts/configurar_entorno.sh RUTA_VENV)
+source .venv_bioimagelab/bin/activate
+```
+
+O a mano:
 
 ```bash
 python3 -m venv .venv_bioimagelab && source .venv_bioimagelab/bin/activate
@@ -72,7 +83,7 @@ pip install -e .[web]           # + FastAPI/uvicorn (frontend web)
 pip install python-multipart    # necesario para subir imágenes en la web (ver nota abajo)
 pip install -e .[multiescala]   # + PyWavelets, bm3d, PyAbel
 pip install -e .[svs]           # + tiffslide (.svs)
-pip install -e .[bioformatos]   # + bioio, bioio-bioformats (requiere Java)
+pip install -e .[bioformatos]   # + bioio, bioio-bioformats (baja su propio JRE)
 pip install -e .[dev]           # + pytest, httpx
 ```
 
@@ -83,7 +94,7 @@ con los *extras* de arriba.
 > **Nota (web):** el extra `[web]` de `pyproject.toml` trae `fastapi` y `uvicorn`, pero `POST /ejecuciones` (subida de
 > imágenes) necesita además **`python-multipart`**; sin él la app no arranca (`RuntimeError: Form data requires
 > "python-multipart"`). Hasta que se agregue al extra, instalalo aparte como arriba.
-Detalle y configuración de Java en [`docs/INSTALACION.md`](docs/INSTALACION.md).
+Detalle, variables de entorno y Java en [`docs/INSTALACION.md`](docs/INSTALACION.md).
 
 ---
 
@@ -239,6 +250,7 @@ BioImageLab/
 ├── ejemplos/                            # pipelines .yaml, lista_imagenes.txt e imagen de ejemplo (.ics/.ids)
 ├── docs/                                # documentación (índice en docs/README.md) · docs/tex/ (manual en LaTeX)
 ├── tests/                               # pytest (135 pruebas, imágenes sintéticas)
+├── scripts/configurar_entorno.sh        # crea/configura el venv una vez (extras de pip + variables de Java en <venv>/bin/activate)
 ├── herramientas/auditar_catalogo.py     # ejecuta cada método sobre datos sintéticos → docs/SALUD_DEL_CATALOGO.md
 └── pruebas/                             # imágenes de prueba locales (`gusano_*.ics/.ids`; la carpeta figura en .gitignore)
 ```

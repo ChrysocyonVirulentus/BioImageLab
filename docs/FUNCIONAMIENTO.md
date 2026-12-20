@@ -132,7 +132,7 @@ llaman a la **misma** función. El estilo se inyecta como parámetro `estetica` 
 | `.svs` | `LectorSVS` | `tiffslide` (`[svs]`) |
 | `.tif`, `.tiff` | `LectorTiff` | `tifffile` |
 | `.png`, `.jpg`, `.jpeg`, `.bmp` | `LectorEstandar` | opencv |
-| `.czi`, `.lif`, `.nd2`, `.oib`, `.oif`, `.lsm` | `LectorBioIO` | `bioio`, `bioio-bioformats`, Java (`[bioformatos]`) |
+| `.czi`, `.lif`, `.nd2`, `.oib`, `.oif`, `.lsm` | `LectorBioIO` | `bioio`, `bioio-bioformats` (baja su propio JRE; `[bioformatos]`) |
 
 Para sumar un formato: una clase con `extensiones` y `leer(ruta) -> BioImagenData`, decorada con `@lector` (ningún otro archivo cambia).
 Escritores: `guardar_tabla` (tsv/csv) y `guardar_figura` (png/jpg/svg/pdf con dpi).

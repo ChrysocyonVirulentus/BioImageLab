@@ -9,7 +9,7 @@ Base: rama `api-frontend` (`9d061ca`), comparada con `main` (`a488398`). Ambas c
   *checkout* los pisa entre sí. Se unificaron en **un único `README.md`** y debe borrarse `Readme.md`.
 - El `Readme.md` viejo describía una estructura que ya no existe: `nucleo/controlador/Controlador*.py`, `gestorLab/`, un `main.py` y un
   `RastreadorNucleos.py` (eliminado del repo), `output/output_example.png`, y la marcaba como "NO IMPLEMENTADO" en varias carpetas. Se reemplazó por el árbol real.
-  Rescatado y actualizado: instalación (Java solo para bioformatos), los ocho pasos del análisis (ahora con su dominio YAML y carpeta), el diagrama de lectura de archivos.
+  Rescatado y actualizado: instalación (corregida en una segunda pasada: el Java de bioformatos lo descarga `cjdk`, no se instala ni depende de `JAVA_HOME`), los ocho pasos del análisis (ahora con su dominio YAML y carpeta), el diagrama de lectura de archivos.
 - `README.md` anterior: se conservaron sus comandos y se completó con web, modos, salidas y árbol. Dato corregido: **135 pruebas** (133 pasan, 2 se omiten), no 109.
 
 ## 2. Diferencias entre `main` y `api-frontend` (todas en `bioimagelab/api/` y `tests/test_api.py`)
@@ -28,6 +28,7 @@ Todo el resto del código es idéntico. El README unificado describe el estado d
 |---|---|
 | `README.md` | **reemplaza** al actual (fusión de `README.md` + `Readme.md`) |
 | `Readme.md` | **borrar** |
+| `scripts/configurar_entorno.sh` | nuevo — crea/configura el venv una vez (extras de pip + variables de caché de Java en `bin/activate`) |
 | `docs/README.md` | nuevo — índice |
 | `docs/INSTALACION.md`, `USO_CLI.md`, `USO_WEB.md`, `FORMATO_YAML.md`, `FUNCIONAMIENTO.md` | nuevos |
 | `docs/CATALOGO_METODOS.md`, `docs/REFERENCIA_MODULOS.md` | nuevos (generados desde el registro y los docstrings) |
