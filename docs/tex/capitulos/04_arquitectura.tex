@@ -1,0 +1,68 @@
+\chapter{Arquitectura}
+
+\section{Capas}
+Las dependencias solo apuntan hacia abajo.
+\begin{lstlisting}
+ cli/ , api/            clientes finos (terminal / web)
+   servicio/            fachada: compilar, ejecutar, batch, graficar, tiempo real, log.txt, QC
+     especificacion/    YAML <-> PipelineSpec <-> Constructor -> GrafoPipeline
+     motor/             validacion, ejecutor, aplicador, estrategias
+     entrada_salida/    lectores y escritores
+     estetica/          estilos de graficos
+     nucleo/            Either, tipos, registro
+ metodos/               funciones agnosticas (solo importan nucleo/Registro_Metodos)
+\end{lstlisting}
+
+\section{Flujo de un pipeline}
+\begin{lstlisting}
+YAML/CLI/web -> PipelineSpec -> Constructor -> GrafoPipeline -> validar() -> Ejecutor -> cajas Either
+                                                                                   |-> <nodo>.tsv  (tablas)
+                                                                                   |-> figuras, QC
+                                                                                   '-> log.txt
+\end{lstlisting}
+
+\section{Estructura del repositorio}
+\begin{lstlisting}
+BioImageLab/
+  pyproject.toml  requirements.txt  LICENSE  README.md
+  bioimagelab/
+    nucleo/          Either_Result, Tipos_Dato, Multiescala, Registro_Metodos
+    especificacion/  Especificacion_Pipeline, Yaml_Pipeline, Constructor
+    motor/           Grafo_Pipeline, Validacion, Ejecutor, Aplicador,
+                     Estrategias_Aplicacion, Modos
+    entrada_salida/  Lectores, Escritores, Tablas
+    estetica/        Estilo_Grafico, Registro_Estilos, Exportadores_Estilo, presets/*.json
+    servicio/        Servicio_Pipeline, Sesion_Interactiva, Control_Calidad, Bitacora
+    cli/             Aplicacion_Cli, Trie_Prefijos
+    api/             Esqueleto_Api, Configuracion_Api, Dependencias_Api, Utilidades_Api,
+                     routers/{Router_Metodos, Router_Pipelines, Router_Ejecuciones, Router_Frontend},
+                     web/{index.html, css/estilos.css, js/*.js}
+    metodos/         normalizador, corrector, multiescala, filtrador, realzador,
+                     segmentador, transformador, cuantificador, modelador, analizador
+  ejemplos/  docs/  tests/  herramientas/auditar_catalogo.py  pruebas/
+\end{lstlisting}
+
+\section{Dónde vive cada etapa del análisis}
+\begin{center}
+\begin{tabular}{@{}llp{5.5cm}@{}}
+\toprule
+\textbf{Etapa} & \textbf{Dominio (YAML)} & \textbf{Carpeta} \\
+\midrule
+Normalización (escala/tipo) & \cod{normalizacion} & \cod{metodos/normalizador/} \\
+Corrección de artefactos & \cod{correccion} & \cod{metodos/corrector/} \\
+Filtración & \cod{filtracion} & \cod{metodos/filtrador/} \\
+Realzado & \cod{realzado} & \cod{metodos/realzador/} \\
+Multiescala & \cod{multiescala} & \cod{metodos/multiescala/} \\
+Transformación & \cod{transformacion} & \cod{metodos/transformador/} \\
+Segmentación & \cod{segmentacion} & \cod{metodos/segmentador/} \\
+Cuantificación (tablas) & \cod{cuantificacion} & \cod{metodos/cuantificador/} \\
+Modelado & \cod{modelado} & \cod{metodos/modelador/} \\
+Gráficos y exportación & \cod{graficos} & \cod{metodos/analizador/} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Capa web y CLI}
+Ambos son clientes finos de \cod{ServicioPipeline}. La API (FastAPI) se divide en routers por grupo de endpoints; las funciones puras de
+\cod{Utilidades\_Api} no dependen de FastAPI; el frontend es estático (HTML, CSS y módulos JavaScript) y no requiere compilación.
+FastAPI es una dependencia opcional.

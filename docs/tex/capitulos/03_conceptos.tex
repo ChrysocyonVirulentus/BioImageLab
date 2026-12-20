@@ -1,0 +1,54 @@
+\chapter{Conceptos}
+
+\section{Datos y tipos}
+Las aristas del DAG llevan un tipo (\cod{TipoDato}). La imagen se maneja como un arreglo 5D \cod{[T,Z,C,Y,X]} dentro de \cod{BioImagenData}.
+\begin{center}
+\begin{tabular}{@{}lp{10.5cm}@{}}
+\toprule
+\textbf{Tipo} & \textbf{Contenido} \\
+\midrule
+\cod{IMAGEN} & arreglo 5D de la imagen \\
+\cod{MASCARA} & imagen con 0 = fondo y $\neq$0 = objeto (una máscara \emph{es-una} imagen, no al revés) \\
+\cod{TABLA} & \cod{pandas.DataFrame}; el producto principal, siempre persistido \\
+\cod{MULTIESCALA} & aproximación más detalles por escala (wavelet, pirámide, espacio-escala) \\
+\cod{FIGURA} & figura de matplotlib \\
+\cod{ARCHIVO}, \cod{CUALQUIERA} & sumidero de archivo / comodín \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Registro, puertos y contratos}
+Cada método se registra con el decorador \cod{@registrar_en(dominio)}. El registro infiere por introspección sus \emph{puertos}
+(los parámetros de \cod{\_\_call\_\_} que son flujo de datos: \cod{img}, \cod{mascara}, \cod{datos}, \cod{ms}\dots), el tipo de salida,
+los parámetros y el resumen. Un \emph{contrato} es la compatibilidad de tipos entre el productor y el puerto que lo consume:
+un cuantificador exige \cod{MASCARA}, no \cod{IMAGEN}.
+
+\section{Split y merge}
+El compilador mantiene por rama un entorno \{\cod{IMAGEN}, \cod{MASCARA}, \cod{TABLA}\} $\to$ nodo más reciente de cada tipo. Un método que produce una
+máscara no reemplaza a la imagen principal (\emph{split} implícito); uno con dos puertos toma cada uno del entorno (\emph{merge} implícito).
+El usuario puede escribir \cod{split:} y \cod{merge:} explícitos, o cablear a mano con \cod{entradas:}, bajo su responsabilidad.
+
+\section{Mónada Either y bitácora}
+\cod{Ok(valor)} y \cod{Err(ErrorPipeline)} arrastran una bitácora de eventos. \cod{intentar} convierte cualquier función en una que nunca lanza;
+\cod{combinar} unifica varias cajas (merge); \cod{secuenciar} falla en el primer error; \cod{particionar} da la semántica de lote (una imagen que
+falla no frena a las demás). Un \cod{ErrorPipeline} dice qué falló (\emph{mensaje}), dónde (\emph{etapa}, \emph{nodo}, \emph{método}) y qué contrato se rompió.
+
+\section{Modos de ejecución}
+\begin{description}[leftmargin=3.2cm,style=nextline]
+  \item[estricto] valida todo o no ejecuta nada; el registro dice qué contrato se rompió y en qué nodo.
+  \item[suave] ejecuta todo lo posible; los nodos con error (propio o heredado) quedan como \cod{Err}; las ramas independientes siguen.
+  \item[tiempo\_real] el usuario construye y ejecuta paso a paso; se recalcula solo lo que cambió (huella de Merkle) y el YAML se escribe solo.
+\end{description}
+
+\section{Estrategias de aplicación}
+Definen cómo se recorre el volumen: \cod{global}, \cod{por_corte_z}, \cod{por_timepoint} (= \cod{por_volumen_3d}) y
+\cod{por_corte_espaciotemporal} (por defecto).
+
+\section{Valores provisorios}
+Un método con parámetro obligatorio puede declarar un valor neutro de reserva. Si el YAML no lo indica, el pipeline corre y deja un aviso en el registro
+sugiriendo ajustarlo.
+
+\section{Multiescala}
+Wavelet, pirámide laplaciana y espacio-escala (DoG) producen una aproximación gruesa más detalles por escala. Una sola clase,
+\cod{ResultadoMultiescala}, los homologa (escala 1 = la más fina). Los filtros, realzadores, transformadores y cuantificadores multiescala operan sobre ella
+y el paso \cod{reconstruir} devuelve la imagen al pipeline.

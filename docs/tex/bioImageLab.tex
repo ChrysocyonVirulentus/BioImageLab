@@ -1,0 +1,66 @@
+% =====================================================================
+%  Manual de BioImageLab  --  compilar con:  latexmk -pdf bioImageLab.tex
+%  (reemplaza al esqueleto anterior documentacion/bioImageLab.tex)
+% =====================================================================
+\documentclass[11pt, a4paper]{report}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\usepackage{lmodern}
+\usepackage[a4paper,margin=2.4cm]{geometry}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{listings}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black,citecolor=blue!50!black]{hyperref}
+
+\definecolor{fondocodigo}{gray}{0.96}
+\definecolor{comentario}{rgb}{0.25,0.45,0.25}
+\lstset{
+  basicstyle=\ttfamily\small, backgroundcolor=\color{fondocodigo},
+  breaklines=true, breakatwhitespace=false, frame=single, rulecolor=\color{black!20},
+  columns=fullflexible, keepspaces=true, showstringspaces=false,
+  commentstyle=\color{comentario}, inputencoding=utf8, extendedchars=true,
+  literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1 {ñ}{{\~n}}1
+           {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1 {Ñ}{{\~N}}1
+           {¿}{{?`}}1 {¡}{{!`}}1 {ü}{{\"u}}1 {→}{{->}}2 {≥}{{>=}}2 {≠}{{!=}}2
+}
+\lstdefinelanguage{yaml}{morecomment=[l]{\#}, sensitive=true}
+
+% Código en línea que admite guiones bajos sin escapar (sin llaves anidadas)
+\newcommand{\cod}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\bil}{\textsc{BioImageLab}}
+
+\setlength{\emergencystretch}{3em}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\bil}
+\rhead{\leftmark}
+\cfoot{\thepage}
+
+\title{\bil\\[0.4em]\large Manual de funcionamiento, arquitectura y uso\\[0.2em]\normalsize versión 0.2.0 --- CLI y versión web}
+\author{Salvatore Nicolás Roberto}
+\date{\today}
+
+\begin{document}
+\maketitle
+\tableofcontents
+
+\input{capitulos/01_introduccion}
+\input{capitulos/02_instalacion}
+\input{capitulos/03_conceptos}
+\input{capitulos/04_arquitectura}
+\input{capitulos/05_yaml}
+\input{capitulos/06_cli}
+\input{capitulos/07_web}
+\input{capitulos/08_catalogo}
+\input{capitulos/09_extender}
+
+\appendix
+\input{capitulos/A_ejemplo_log}
+
+\end{document}

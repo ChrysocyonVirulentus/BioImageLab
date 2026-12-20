@@ -1,0 +1,30 @@
+\chapter{Instalación}
+
+\section{Requisitos}
+Python $\geq$ 3.10. Java solo es necesario para leer bioformatos propietarios (\cod{.czi}, \cod{.lif}, \cod{.nd2}\dots) con
+\cod{bioio-bioformats}; los formatos \cod{.ics/.ids}, \cod{.tif}, \cod{.png/.jpg} y \cod{.svs} se leen sin Java.
+
+\section{Pasos}
+\begin{lstlisting}[language=bash]
+python3 -m venv .venv_bioimagelab
+source .venv_bioimagelab/bin/activate
+python -m pip install --upgrade pip
+pip install -e .                 # nucleo + comando `bioimagen`
+pip install -e .[web]            # + fastapi, uvicorn
+pip install python-multipart     # necesario para subir imagenes en la web
+pip install -e .[multiescala]    # + PyWavelets, bm3d, PyAbel
+pip install -e .[svs]            # + tiffslide
+pip install -e .[bioformatos]    # + bioio, bioio-bioformats (requiere Java)
+pip install -e .[dev]            # + pytest, httpx
+\end{lstlisting}
+
+\paragraph{Nota sobre la web.} El extra \cod{[web]} de \cod{pyproject.toml} no incluye \cod{python-multipart}, que FastAPI exige para
+recibir archivos; sin él la aplicación no arranca. \cod{requirements.txt} es un \emph{freeze} del entorno de desarrollo y tampoco trae
+\cod{fastapi} ni \cod{uvicorn}.
+
+\section{Verificación}
+\begin{lstlisting}[language=bash]
+bioimagen metodos | head
+pytest                                   # 135 pruebas (133 pasan, 2 se omiten)
+python herramientas/auditar_catalogo.py  # debe decir "fallan: 0"
+\end{lstlisting}

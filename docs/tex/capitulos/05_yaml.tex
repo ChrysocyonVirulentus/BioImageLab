@@ -1,0 +1,52 @@
+\chapter{Formato del pipeline (YAML)}
+
+\section{Estructura general}
+\begin{lstlisting}[language=yaml]
+nombre_pipeline: mi_pipeline
+modo: estricto                 # estricto | suave | tiempo_real
+ruta_imagen: datos/img.ids     # opcional
+estilo: iwanttopublish         # opcional: preset | ruta .json | {base: preset, ...}
+figuras: {formatos: [png, svg], dpi: 200}
+qc: {activar: true, canal: 3}
+etapas:
+  - <etiqueta>: [ paso, paso, ... ]
+  - split: {...}
+  - merge: {...}
+\end{lstlisting}
+La etiqueta de un bloque es libre; además es un \emph{checkpoint} que apunta a su último nodo.
+
+\section{Paso}
+\begin{lstlisting}[language=yaml]
+- metodo: fft_pasabajo            # obligatorio
+  dominio: filtracion             # solo si el nombre no es unico
+  canal: 3                        # indice, lista, nombre "C3" o null (todos)
+  tipo_aplicacion: por_corte_espaciotemporal
+  params: {radio: 5}
+  anchor: post_filtrado           # checkpoint
+  nombre: mi_nodo                 # id del nodo
+  entradas: {img: post_norm}      # cableado explicito (avanzado)
+\end{lstlisting}
+
+\section{Split, merge y gráficos}
+\begin{lstlisting}[language=yaml]
+- split:
+    nombre: rama_segmentacion
+    desde: post_norm
+    etapas:
+      - preprocesamiento: [{metodo: to_uint8, canal: 3, tipo_aplicacion: global}]
+      - segmentacion:     [{metodo: otsu, canal: C3}]
+- merge: {nombre: fusion, estrategia: imagen_mascara,
+          imagen: post_filtrado, mascara: rama_segmentacion}
+- graficos:
+    - metodo: histograma_intensidad
+      params: {columna: media_intensidad, bins: 16}
+      entradas: {data: cuantificacion_media_intensidad}
+\end{lstlisting}
+
+\section{Control de calidad}
+\cod{qc:} admite \cod{activar}, \cod{canal}, \cod{t}, \cod{z}, \cod{pasos_por_figura} (5 por defecto) y \cod{umbral_cambio} ($10^{-6}$).
+Produce \cod{qc\_pasos\_N.png} y \cod{qc\_pasos.tsv}, que demuestra con números qué pasos modificaron la imagen.
+
+\section{Validación previa}
+Antes de ejecutar se detectan: ciclos, métodos inexistentes (con sugerencia) o no ejecutables, parámetros mal escritos u obligatorios ausentes,
+puertos sin origen o de tipo incompatible, ramas sin salida útil y descomposiciones multiescala que nadie reconstruye.

@@ -71,3 +71,29 @@ paso modificó la imagen (`valores_modificados`, `cambio_estructural`). Se activ
   con funciones de transformación del proyecto para aplicar el resultado.
 - **Valores provisorios**: un método puede declarar un valor de reserva para un parámetro obligatorio; el pipeline corre y deja un aviso en el log.
 - El registro de métodos aprendió tres metadatos nuevos: `defaults_provisorios`, `aplicacion_por_defecto` y `entradas_distintas`.
+
+## Capa web (`api/`) y CLI (`cli/`): dos clientes, un servicio
+Ambos son **clientes finos** de `servicio/Servicio_Pipeline.py`: traducen su entrada (argumentos / HTTP) a llamadas al servicio y su salida
+(texto / JSON). No contienen lógica de negocio, por eso un cambio en el motor aparece en los dos a la vez.
+
+```
+ bioimagen (cli/Aplicacion_Cli.py) ─┐
+                                    ├─▶ ServicioPipeline ─▶ compilar · ejecutar · ejecutar_batch · graficar · catalogo · documentar
+ uvicorn …Esqueleto_Api:app ────────┘                       (+ SesionInteractiva en el CLI para el modo tiempo real)
+        │
+        ├─ routers/Router_Metodos       GET  /metodos, /metodos/{dominio}/{nombre}
+        ├─ routers/Router_Pipelines     POST /validar, /yaml/pasos · GET /ejemplos
+        ├─ routers/Router_Ejecuciones   POST/GET/DELETE /ejecuciones · archivos · zip
+        ├─ routers/Router_Frontend      GET  /   (+ /static → api/web/)
+        ├─ Dependencias_Api             ServicioPipeline e IndiceCatalogo únicos (lru_cache)
+        ├─ Configuracion_Api            carpetas (salida_web/{subidas,resultados,zips})
+        └─ Utilidades_Api               funciones puras sin FastAPI (testeables solas)
+```
+- **Por qué routers:** cada grupo de endpoints vive en su archivo (antes, en la rama `main`, todos estaban dentro de un único
+  `Esqueleto_Api.py`); `Esqueleto_Api.py` solo arma la app. Las funciones puras (`Utilidades_Api.py`) no dependen de FastAPI.
+- **Por qué un frontend estático modular:** `index.html` + `css/estilos.css` + módulos ES en `js/` (`api.js` concentra todas las
+  llamadas al servidor). No hay *build*: se despliega copiando la carpeta y lanzando `uvicorn`.
+- **FastAPI es opcional:** si no está instalado, `Esqueleto_Api` define `app = None` y el resto del paquete sigue funcionando.
+- **Diferencias CLI / web** (modos, entrada de imágenes, historial, estilos): ver la tabla del `README.md` y [`USO_CLI.md`](USO_CLI.md) /
+  [`USO_WEB.md`](USO_WEB.md).
+

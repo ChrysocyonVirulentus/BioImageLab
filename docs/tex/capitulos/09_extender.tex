@@ -1,0 +1,23 @@
+\chapter{Cómo extender el programa}
+
+\section{Agregar un método}
+\begin{enumerate}[leftmargin=*]
+  \item Escribir la clase en \cod{metodos/<dominio>/\dots} con \cod{nombre}, \cod{\_\_init\_\_(params)} y \cod{\_\_call\_\_(img, \dots)}; no importar nada del motor.
+  \item Decorarla con \cod{@registrar\_en("filtracion")} (o el dominio que corresponda).
+  \item Comprobar con \cod{bioimagen ayuda dominio/nombre} y \cod{python herramientas/auditar\_catalogo.py}.
+\end{enumerate}
+Opciones del decorador: \cod{puertos}, \cod{salida}, \cod{entrada\_nativa}, \cod{no\_ejecutable}, \cod{defaults\_provisorios}, \cod{aplicacion\_por\_defecto},
+\cod{entradas\_distintas}.
+
+\section{Otros puntos de extensión}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Formato de imagen:} clase con \cod{extensiones} y \cod{leer(ruta)} decorada con \cod{@lector} en \cod{entrada\_salida/Lectores.py}.
+  \item \textbf{Estrategia de recorrido:} nuevo miembro de \cod{Aplicacion} con su método \cod{bloques(shape)}.
+  \item \textbf{Familia multiescala:} un \cod{Descomponedor} registrado y una función \cod{@registrar\_familia} que reconstruya un corte 2D.
+  \item \textbf{Preset de estilo:} copiar un JSON de \cod{estetica/presets/} y cambiar nombre y valores.
+  \item \textbf{Gráfico:} clase con \cod{\_\_call\_\_(data, estetica=None)} que devuelve una figura, registrada en el dominio \cod{graficos}.
+\end{itemize}
+
+\section{Convenciones}
+Docstring de cada módulo, clase y función con \emph{ROL} y \emph{SE CONECTA CON}; ningún error sale de un nodo (se devuelve \cod{Err}); una dependencia solo apunta
+a capas inferiores; antes de subir, \cod{pytest} y la auditoría del catálogo deben pasar.
