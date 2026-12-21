@@ -1,0 +1,17 @@
+nombre_pipeline: sesion
+modo: tiempo_real
+etapas:
+- pipeline:
+  - metodo: dead_pixels
+    canal: 2
+  - metodo: hot_pixels
+    canal: 2
+  - metodo: mediana
+    canal: 2
+    params:
+      mascara: 7
+  - metodo: afilacion_laplaciana
+    canal: 2
+    params:
+      alpha: 2.0
+      kernel_tipo: 8_vecinos
