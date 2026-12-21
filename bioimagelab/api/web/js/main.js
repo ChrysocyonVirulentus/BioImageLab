@@ -9,7 +9,14 @@
 //   util.js        funciones chicas que usan todos
 
 import * as api from "./api.js";
-import { cargarCatalogo, dibujarPasos, iniciarArmador } from "./armador.js";
+import {
+  cargarCatalogo,
+  configurarCallbackPasos,
+  dibujarPasos,
+  editarPasoEnFicha,
+  iniciarArmador,
+} from "./armador.js";
+import { DAGVisualizador, switch_pipeline_visualizacion } from "./dag_visualizador.js";
 import { explicarErrorYaml } from "./errores.js";
 import { bajarYaml, guardarEstado, pasos, recuperarEstado, subirYaml } from "./estado.js";
 import { cargarHistorial } from "./historial.js";
@@ -17,6 +24,9 @@ import { mostrarResultados } from "./resultados.js";
 import { $, icsSinIds, idsSinIcs, mostrarEstado } from "./util.js";
 
 let ejemplos = [];
+let modoVisualizacion = "yaml"; // "yaml" | "dag"
+let erroresValidacionActual = 0;
+let dag = null;
 
 // ===================== Pipelines de ejemplo =====================
 async function cargarEjemplos() {
@@ -37,19 +47,42 @@ function vaciarArmador() {
   pasos.length = 0;
   dibujarPasos();
   guardarEstado();
+  sincronizarDagSiActivo();
+}
+
+// ===================== DAG visualizador =====================
+function contextoDag() {
+  return {
+    yamlEl: $("yaml"),
+    dagEl: $("dag-contenedor"),
+    visualizador: dag,
+    pasos,
+    errores: erroresValidacionActual,
+  };
+}
+
+function sincronizarDagSiActivo() {
+  if (dag && modoVisualizacion === "dag") {
+    dag.sincronizarDesdePasos(pasos, erroresValidacionActual, $("yaml")?.value || "");
+  }
 }
 
 // ===================== Validar =====================
 async function validar() {
   const d = await api.validarYaml($("yaml").value);
   if (d.valido) {
+    erroresValidacionActual = 0;
     mostrarEstado("El pipeline es válido.", "ok");
   } else if (d.errores) {                                      // el YAML ni siquiera se pudo leer
+    erroresValidacionActual = d.errores.length;
     mostrarEstado(d.errores.map(explicarErrorYaml).join("\n\n"), "mal");
   } else {
-    const lista = d.diagnosticos.map((x) => `[${x.severidad}] ${x.nodo ?? ""} ${x.mensaje}`);
+    const diags = d.diagnosticos || [];
+    erroresValidacionActual = diags.filter((x) => x.severidad === "error").length;
+    const lista = diags.map((x) => `[${x.severidad}] ${x.nodo ?? ""} ${x.mensaje}`);
     mostrarEstado("Problemas:\n" + lista.join("\n"), "mal");
   }
+  sincronizarDagSiActivo();
 }
 
 // ===================== Ejecutar =====================
@@ -94,6 +127,27 @@ async function ejecutar() {
 }
 
 // ===================== Conectar botones y arrancar =====================
+const contenedorDag = $("dag-contenedor");
+const contenedorFicha = $("ficha");
+if (contenedorDag && contenedorFicha) {
+  dag = new DAGVisualizador(contenedorDag, contenedorFicha, {
+    onCambiarPasos: async () => {
+      dibujarPasos();
+      guardarEstado();
+      await validar();
+    },
+    onSeleccionarArista: (indice) => editarPasoEnFicha(indice),
+  });
+  configurarCallbackPasos(() => sincronizarDagSiActivo());
+}
+
+$("switch-vista")?.addEventListener("click", () => {
+  modoVisualizacion = modoVisualizacion === "yaml" ? "dag" : "yaml";
+  switch_pipeline_visualizacion(modoVisualizacion, contextoDag());
+});
+
+document.addEventListener("bioimagelab:pipeline-actualizado", sincronizarDagSiActivo);
+
 $("ejemplo").addEventListener("change", alElegirEjemplo);
 $("validar").addEventListener("click", validar);
 $("ejecutar").addEventListener("click", ejecutar);

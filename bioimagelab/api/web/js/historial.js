@@ -70,5 +70,8 @@ async function reusarPipeline(id) {
   dibujarPasos();
   guardarEstado();
   $("validar").click();       // lo valida y muestra el resultado
+  queueMicrotask(() => {
+    document.dispatchEvent(new CustomEvent("bioimagelab:pipeline-actualizado", { detail: { origen: "reusar", id } }));
+  });
   window.scrollTo({ top: 0, behavior: "smooth" });
 }

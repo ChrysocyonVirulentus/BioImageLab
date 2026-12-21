@@ -35,8 +35,12 @@
       <p id="sin-pasos" class="vacio">Todavía no agregaste pasos. Elegí un método y apretá "Agregar paso".</p>
     </details>
 
+    <div class="botones">
+      <button id="switch-vista" type="button">Ver DAG</button>
+    </div>
     <label for="yaml">YAML (lo podés editar)</label>
     <textarea id="yaml" spellcheck="false"></textarea>
+    <div id="dag-contenedor" class="dag-contenedor" hidden></div>
     <div class="botones">
       <button id="bajar-yaml">Bajar YAML</button>
       <button id="subir-yaml">Subir YAML</button>

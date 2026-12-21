@@ -7,6 +7,8 @@ import { $, mostrarEstado, valor } from "./util.js";
 
 let catalogo = [];      // todos los métodos (GET /metodos)
 let elegido = null;     // ficha del método elegido en el buscador
+// Agregar callback opcional para avisar a main.js / DAGVisualizador cuando cambia el pipeline
+let alCambiarPasos = () => {};
 
 // Métodos que cambian el tipo de la imagen y la dejan con UN solo canal, renombrado "C<n>".
 const CONVERSIONES = ["to_uint8", "to_uint16"];
@@ -166,6 +168,29 @@ function mover(i, delta) {
   actualizarPipeline();
 }
 
+// Del DAG-Visualizador
+
+export function configurarCallbackPasos(fn) {
+  alCambiarPasos = fn || (() => {});
+}
+
+// Reutilizar la ficha existente para editar un paso ya agregado (sin duplicar lógica)
+export function editarPasoEnFicha(indice) {
+  const p = pasos[indice];
+  if (!p) return;
+  $("buscar").value = `${p.dominio}/${p.metodo}`;
+  alEscribirEnBuscador().then(() => {
+    const canalInp = $("canal");
+    if (canalInp) canalInp.value = String(p.canal ?? "");
+    if (p.params) {
+      for (const [k, v] of Object.entries(p.params)) {
+        const inp = $("param-" + k);
+        if (inp) inp.value = typeof v === "string" ? v : JSON.stringify(v);
+      }
+    }
+  });
+}
+
 // Cada cambio en los pasos: se regenera el YAML con la API y se valida.
 async function actualizarPipeline() {
   dibujarPasos();
@@ -175,4 +200,5 @@ async function actualizarPipeline() {
   $("yaml").value = (await r.json()).yaml;
   guardarEstado();
   $("validar").click();
+  alCambiarPasos();
 }

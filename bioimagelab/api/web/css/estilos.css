@@ -329,7 +329,23 @@ tr:hover td { background: rgba(255, 46, 136, .08); }
   #historial li span { min-width: 100%; }
 }
 
+/* ===================== Dag_visualizador ===================== */
+.dag-contenedor[data-salud="verde"]    { border-color: var(--verde);    box-shadow: 0 0 12px rgba(57, 255, 138, .35); }
+.dag-contenedor[data-salud="amarillo"] { border-color: var(--amarillo); box-shadow: 0 0 12px rgba(245, 230, 99, .35); }
+.dag-contenedor[data-salud="rojo"]     { border-color: var(--error);    box-shadow: 0 0 12px rgba(255, 77, 94, .35); }
+
+.dag-nodo { cursor: grab; }
+.dag-nodo:active { cursor: grabbing; }
+.dag-nodo rect { fill: #0c0a14; stroke: var(--acento-2); stroke-width: 1.5; }
+.dag-nodo text { fill: var(--texto); font-family: var(--mono); font-size: 12px; pointer-events: none; }
+
+.dag-arista { cursor: pointer; }
+.dag-arista line { stroke: var(--acento-2); stroke-width: 2; }
+.dag-arista text { fill: var(--acento); font-family: var(--mono); font-size: 11px; }
+.dag-flecha-punta { fill: var(--acento-2); }
+
 /* Quien tenga desactivadas las animaciones en su sistema no ve el parpadeo */
 @media (prefers-reduced-motion: reduce) {
   header h1, header p::after { animation: none; }
 }
+
