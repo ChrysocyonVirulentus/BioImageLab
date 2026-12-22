@@ -21,3 +21,8 @@ def test_indice_catalogo(registro):
     idx = IndiceCatalogo(registro)
     assert "segmentacion/otsu" in idx.completar("seg")
     assert idx.metodos("filtracion/fft")
+
+def test_autocompletar_no_recorta_el_catalogo(registro):
+    # antes cortaba en 50 resultados: por orden alfabético nunca llegaba a cuantificacion ni a realzado
+    opciones = IndiceCatalogo(registro).completar("")
+    assert all(m.clave in opciones for m in registro.todos())

@@ -130,7 +130,7 @@ class IndiceCatalogo:
         for d in registro.dominios():
             self.trie.insertar(f"{d}/", d)
 
-    def completar(self, prefijo: str, limite: Optional[int] = 50) -> List[str]:
+    def completar(self, prefijo: str, limite: Optional[int] = None) -> List[str]:
         return [k for k, _ in self.trie.con_prefijo(prefijo, limite)]
 
     def metodos(self, prefijo: str = "", limite: Optional[int] = None) -> List[MetadatosMetodo]:
