@@ -26,6 +26,7 @@ from bioimagelab.api.Dependencias_Api import obtener_servicio
 from bioimagelab.api.Utilidades_Api import (combinar_tablas, ics_sin_ids, ids_sin_ics, imagenes_principales,
                                             resultado_a_dict, url_de)
 from bioimagelab.especificacion.Yaml_Pipeline import leer_yaml
+from bioimagelab.servicio.Batch_Paralelo import procesos_recomendados
 
 router = APIRouter(prefix="/ejecuciones", tags=["ejecuciones"])
 
@@ -61,7 +62,8 @@ def ejecutar(yaml: str = Form(...), archivos: List[UploadFile] = File(...)):
         rutas.append(destino)
 
     carpeta = cfg.DIR_RESULTADOS / id_ejecucion
-    resultados = srv.ejecutar_batch(spec, imagenes_principales(rutas), dir_salida=carpeta)
+    resultados = srv.ejecutar_batch(spec, imagenes_principales(rutas), dir_salida=carpeta,
+                                    procesos=procesos_recomendados())      # varias imágenes a la vez
     combinadas = combinar_tablas(resultados, carpeta / "combinado") if len(resultados) > 1 else []
 
     respuesta = {
