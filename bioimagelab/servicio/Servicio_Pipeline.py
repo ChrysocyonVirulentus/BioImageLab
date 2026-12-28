@@ -21,10 +21,12 @@ ROL
 
 SE CONECTA CON
     - todas las capas: nucleo/, motor/, especificacion/, entrada_salida/.
+    - servicio/Batch_Paralelo.py → procesa varias imágenes a la vez.
     - cli/Aplicacion_Cli.py y api/Esqueleto_Api.py (los clientes).
 """
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
@@ -45,6 +47,7 @@ from bioimagelab.nucleo.Either_Result import Err, ErrorPipeline, Ok, Resultado, 
 from bioimagelab.nucleo.Registro_Metodos import MetadatosMetodo, RegistroMetodos, cargar_metodos
 from bioimagelab.nucleo.Tipos_Dato import TipoDato
 from bioimagelab.servicio import Bitacora
+from bioimagelab.servicio.Batch_Paralelo import ejecutar_en_paralelo
 from bioimagelab.servicio.Control_Calidad import ConfigQC, generar_qc, guardar_qc
 
 
@@ -147,9 +150,29 @@ class ServicioPipeline:
         return out
 
     def ejecutar_batch(self, spec: PipelineSpec, imagenes: Iterable[str | Path], modo: Optional[ModoEjecucion] = None,
-                       dir_salida: Optional[str | Path] = None) -> List[ResultadoImagen]:
-        """Semántica de batch (la mónada List): cada imagen es independiente; se acumulan TODOS los resultados."""
-        return [self.ejecutar(spec, r, modo, dir_salida) for r in imagenes]
+                       dir_salida: Optional[str | Path] = None, procesos: int = 1,
+                       umbral_s: float = 8.0) -> List[ResultadoImagen]:
+        """
+        Semántica de batch (la mónada List): cada imagen es independiente; se acumulan TODOS los resultados.
+
+        `procesos`: cuántas imágenes a la vez (1 = de a una). La primera se procesa sola y se mide cuánto tarda:
+        si a las demás les faltan menos de `umbral_s` segundos, siguen de a una (arrancar procesos costaría más).
+        Las que se procesan en paralelo vuelven con `ejecucion` en None.
+        """
+        imagenes = list(imagenes)
+        sin_repetir = len({Path(r).stem for r in imagenes}) == len(imagenes)   # mismo nombre = misma carpeta de salida
+        if procesos <= 1 or len(imagenes) < 3 or not sin_repetir:
+            return [self.ejecutar(spec, r, modo, dir_salida) for r in imagenes]
+
+        inicio = time.perf_counter()
+        primera = self.ejecutar(spec, imagenes[0], modo, dir_salida)
+        falta = (time.perf_counter() - inicio) * (len(imagenes) - 1)
+        if falta < umbral_s:
+            return [primera] + [self.ejecutar(spec, r, modo, dir_salida) for r in imagenes[1:]]
+
+        config = {"dir_salida": self.dir_salida, "formato_tabla": self.formato_tabla, "estilo": self.estilo,
+                  "formatos_figura": self.formatos_figura, "dpi_figura": self.dpi_figura}
+        return [primera] + ejecutar_en_paralelo(config, spec, imagenes[1:], modo, dir_salida, procesos)
 
     # ---- gráficos a posteriori ---------------------------------------------------------
     def graficar(self, tabla: str | Path | Any, tipo: str, params: Optional[Dict[str, Any]] = None,
