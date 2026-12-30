@@ -149,6 +149,12 @@ class ServicioPipeline:
             plt.close(fig)
         return out
 
+    def _ejecutar_y_soltar(self, spec, ruta, modo, dir_salida):
+        """Procesa una imagen y suelta lo pesado: las tablas y figuras ya estan en disco."""
+        res = self.ejecutar(spec, ruta, modo, dir_salida)
+        res.ejecucion = None
+        return res
+
     def ejecutar_batch(self, spec: PipelineSpec, imagenes: Iterable[str | Path], modo: Optional[ModoEjecucion] = None,
                        dir_salida: Optional[str | Path] = None, procesos: int = 1,
                        umbral_s: float = 8.0) -> List[ResultadoImagen]:
@@ -162,13 +168,13 @@ class ServicioPipeline:
         imagenes = list(imagenes)
         sin_repetir = len({Path(r).stem for r in imagenes}) == len(imagenes)   # mismo nombre = misma carpeta de salida
         if procesos <= 1 or len(imagenes) < 3 or not sin_repetir:
-            return [self.ejecutar(spec, r, modo, dir_salida) for r in imagenes]
+            return [self._ejecutar_y_soltar(spec, r, modo, dir_salida) for r in imagenes]
 
         inicio = time.perf_counter()
-        primera = self.ejecutar(spec, imagenes[0], modo, dir_salida)
+        primera = self._ejecutar_y_soltar(spec, imagenes[0], modo, dir_salida)
         falta = (time.perf_counter() - inicio) * (len(imagenes) - 1)
         if falta < umbral_s:
-            return [primera] + [self.ejecutar(spec, r, modo, dir_salida) for r in imagenes[1:]]
+            return [primera] + [self._ejecutar_y_soltar(spec, r, modo, dir_salida) for r in imagenes[1:]]
 
         config = {"dir_salida": self.dir_salida, "formato_tabla": self.formato_tabla, "estilo": self.estilo,
                   "formatos_figura": self.formatos_figura, "dpi_figura": self.dpi_figura}
